@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xr-hub-v5';
+const CACHE_NAME = 'xr-hub-v6';
 const ASSETS = [
   './',
   './index.html',
