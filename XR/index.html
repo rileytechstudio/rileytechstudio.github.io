@@ -238,6 +238,8 @@
         <span>XR EDU &amp; Games Hub</span>
       </div>
       <div class="top-actions">
+        <a id="btn-controller-mode" href="./controller.html" class="pill-btn">CCLS Controller</a>
+        <button id="btn-pair-ipad" class="pill-btn" type="button">Pair iPad</button>
         <button id="btn-install" class="pill-btn install hidden" type="button">Install App</button>
         <button id="btn-enter-vr" class="pill-btn vr hidden" type="button">Enter VR Hub</button>
         <a href="../index.html" class="pill-btn">Main Portal</a>
@@ -270,6 +272,7 @@
 
   <script type="module">
     import { BeatSaberVRHub } from './js/vr-hub.js';
+    import { HeadsetClient, getSavedRoomCode, saveRoomCode } from './js/remote-sync.js';
 
     const appListEl = document.getElementById('app-list');
     const detailCat = document.getElementById('detail-cat');
@@ -279,9 +282,50 @@
     const btnLaunch = document.getElementById('btn-launch');
     const btnEnterVR = document.getElementById('btn-enter-vr');
     const btnInstall = document.getElementById('btn-install');
+    const btnPairIpad = document.getElementById('btn-pair-ipad');
     const filterButtons = document.querySelectorAll('.filter-btn');
 
     let vrSession = null;
+    let activeRoom = getSavedRoomCode();
+    let headsetClient = null;
+
+    function buildLaunchUrl(rawUrl) {
+      if (!activeRoom) return rawUrl;
+      const u = new URL(rawUrl, window.location.href);
+      u.searchParams.set('room', activeRoom);
+      return u.toString();
+    }
+
+    function connectToRoom(code) {
+      if (!/^\d{4}$/.test(code)) return;
+      activeRoom = code;
+      saveRoomCode(code);
+      if (headsetClient) headsetClient.stop();
+      headsetClient = new HeadsetClient(code, {
+        onStatus: (kind, text) => {
+          btnPairIpad.textContent = kind === 'connected' ? `Paired (${code})` : text;
+        },
+        onCommand: async (msg) => {
+          if (msg.type === 'navigate' && msg.url) {
+            if (vrSession) {
+              try { await vrSession.end(); } catch (_) {}
+            }
+            window.location.href = msg.url;
+          }
+        }
+      });
+      headsetClient.start();
+      if (hub.filteredApps[hub.selectedIndex]) {
+        render2DDetail(hub.filteredApps[hub.selectedIndex]);
+      }
+    }
+
+    btnPairIpad.addEventListener('click', () => {
+      const code = window.prompt('Enter the 4-digit Room Code shown on the iPad CCLS Controller:', activeRoom || '');
+      if (code && /^\d{4}$/.test(code.trim())) {
+        connectToRoom(code.trim());
+      }
+    });
 
     const hub = new BeatSaberVRHub(document.getElementById('hub-canvas'), {
       onFilterChange: (filter, apps) => {
@@ -297,7 +341,7 @@
         if (vrSession) {
           try { await vrSession.end(); } catch (_) {}
         }
-        window.location.href = app.url;
+        window.location.href = buildLaunchUrl(app.url);
       }
     });
 
@@ -320,7 +364,11 @@
       detailTitle.textContent = app.title;
       detailDesc.textContent = app.desc;
       detailDevices.textContent = app.devices;
-      btnLaunch.href = app.url;
+      btnLaunch.href = buildLaunchUrl(app.url);
+    }
+
+    if (activeRoom) {
+      connectToRoom(activeRoom);
     }
 
     filterButtons.forEach((btn) => {

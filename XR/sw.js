@@ -1,8 +1,10 @@
-const CACHE_NAME = 'xr-hub-v1';
+const CACHE_NAME = 'xr-hub-v2';
 const ASSETS = [
   './',
   './index.html',
+  './controller.html',
   './js/vr-hub.js',
+  './js/remote-sync.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png'
