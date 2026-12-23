@@ -12,33 +12,6 @@ export const HUB_APPS = [
     accent: '#38bdf8'
   },
   {
-    id: 'skyblaster',
-    title: 'Sky Invaders',
-    category: 'Games',
-    devices: 'iPad • Touch • Quest Browser',
-    desc: 'Retro 3D flight shooter arcade game — fly forward, dodge obstacles, and blast UFOs.',
-    url: '../games/skyblaster.html',
-    accent: '#f43f5e'
-  },
-  {
-    id: 'pokemon',
-    title: 'Pokemon Adventure',
-    category: 'Games',
-    devices: 'iPad • Touch',
-    desc: 'Kid-friendly adventure game designed for hospital play and touch tablets.',
-    url: '../games/pokemonadventure/index.html',
-    accent: '#fbbf24'
-  },
-  {
-    id: 'yourscraft',
-    title: 'YoursCraft',
-    category: 'Games',
-    devices: 'iPad • Desktop • Quest Browser',
-    desc: 'Block-building sandbox world to explore and create.',
-    url: '../games/yourscraft/index.html',
-    accent: '#34d399'
-  },
-  {
     id: 'portal',
     title: 'Main Studio Portal',
     category: 'Portal',
