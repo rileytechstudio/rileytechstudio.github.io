@@ -195,6 +195,10 @@
         </div>
         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
           <span id="conn-status" class="status-badge">Initializing...</span>
+          <select id="sync-mode" class="ctrl-select" aria-label="Connection Mode">
+            <option value="auto">Auto (Local P2P -> Cloud VM)</option>
+            <option value="cloud">Cloud VM Relay Only</option>
+          </select>
           <button id="btn-new-code" class="ctrl-btn" type="button">New Code</button>
         </div>
       </div>
@@ -287,11 +291,12 @@
   </div>
 
   <script type="module">
-    import { ControllerHost, generateRoomCode, getSavedRoomCode, saveRoomCode } from './js/remote-sync.js';
+    import { ControllerHost, generateRoomCode, getSavedRoomCode, saveRoomCode, getSyncMode, saveSyncMode } from './js/remote-sync.js';
 
     const roomCodeEl = document.getElementById('room-code');
     const connStatusEl = document.getElementById('conn-status');
     const btnNewCode = document.getElementById('btn-new-code');
+    const syncModeSelect = document.getElementById('sync-mode');
 
     const telemPhase = document.getElementById('telem-phase');
     const telemStillness = document.getElementById('telem-stillness');
@@ -311,6 +316,9 @@
     saveRoomCode(roomCode);
     roomCodeEl.textContent = roomCode;
 
+    let syncMode = getSyncMode();
+    syncModeSelect.value = syncMode;
+
     let host = null;
 
     function currentSettings() {
@@ -327,6 +335,7 @@
     function startHost() {
       if (host) host.stop();
       host = new ControllerHost(roomCode, {
+        mode: syncMode,
         onStatus: (kind, text) => {
           connStatusEl.textContent = text;
           connStatusEl.classList.toggle('connected', kind === 'connected');
@@ -347,6 +356,12 @@
       host.start();
     }
 
+    syncModeSelect.addEventListener('change', () => {
+      syncMode = syncModeSelect.value;
+      saveSyncMode(syncMode);
+      startHost();
+    });
+
     btnNewCode.addEventListener('click', () => {
       roomCode = generateRoomCode();
       saveRoomCode(roomCode);
@@ -358,6 +373,7 @@
       btn.addEventListener('click', () => {
         const url = new URL(btn.dataset.launch);
         url.searchParams.set('room', roomCode);
+        url.searchParams.set('sync', syncMode);
         host?.send({ type: 'navigate', url: url.toString() });
       });
     });

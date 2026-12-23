@@ -272,7 +272,7 @@
 
   <script type="module">
     import { BeatSaberVRHub } from './js/vr-hub.js';
-    import { HeadsetClient, getSavedRoomCode, saveRoomCode } from './js/remote-sync.js';
+    import { HeadsetClient, getSavedRoomCode, saveRoomCode, getSyncMode } from './js/remote-sync.js';
 
     const appListEl = document.getElementById('app-list');
     const detailCat = document.getElementById('detail-cat');
@@ -293,6 +293,7 @@
       if (!activeRoom) return rawUrl;
       const u = new URL(rawUrl, window.location.href);
       u.searchParams.set('room', activeRoom);
+      u.searchParams.set('sync', getSyncMode());
       return u.toString();
     }
 
@@ -302,6 +303,7 @@
       saveRoomCode(code);
       if (headsetClient) headsetClient.stop();
       headsetClient = new HeadsetClient(code, {
+        mode: getSyncMode(),
         onStatus: (kind, text) => {
           btnPairIpad.textContent = kind === 'connected' ? `Paired (${code})` : text;
         },
