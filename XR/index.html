@@ -5,354 +5,370 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="XR EDU Sims">
+  <meta name="apple-mobile-web-app-title" content="XR Hub">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#0f0c1b">
-  <title>XR EDU Sims - Riley Tech Studio</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <title>XR EDU &amp; Games Hub — Riley Tech Studio</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
   <style>
     :root {
-      --bg-color: #0f0c1b;
-      --card-radius: 20px;
-      --font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      --safe-top: env(safe-area-inset-top, 0px);
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --bg: #090714;
+      --panel: rgba(15, 23, 42, 0.82);
+      --border: rgba(255, 255, 255, 0.16);
+      --accent: #38bdf8;
+      --accent-2: #f43f5e;
+      --success: #06d6a0;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
-    * {
-      box-sizing: border-box;
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
       margin: 0;
       padding: 0;
-      -webkit-tap-highlight-color: transparent;
-      -webkit-touch-callout: none;
-      -webkit-user-select: none;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
       user-select: none;
     }
 
-    body {
-      min-height: 100vh;
-      min-height: 100dvh;
-      min-height: -webkit-fill-available;
-      background: radial-gradient(circle at 50% 0%, #2b1754 0%, #0f0c1b 70%);
-      font-family: var(--font-family);
-      color: #ffffff;
-      padding-top: calc(3.5rem + var(--safe-top));
-      padding-bottom: calc(2.5rem + var(--safe-bottom));
-      padding-left: 1rem;
-      padding-right: 1rem;
-      overflow-x: hidden;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      touch-action: manipulation;
-    }
-
-    /* Back Link to Main Portal */
-    .portal-bar {
+    #hub-canvas {
       position: fixed;
-      top: calc(12px + var(--safe-top));
-      left: 12px;
-      z-index: 100;
+      inset: 0;
+      z-index: 0;
     }
 
-    .portal-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      padding: 0.5rem 1rem;
-      border-radius: 50px;
-      background: rgba(15, 12, 27, 0.8);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      color: #ffffff;
-      text-decoration: none;
-      font-size: 0.85rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-      touch-action: manipulation;
-      transition: transform 0.15s ease, background-color 0.15s ease;
-    }
-
-    .portal-btn:active {
-      transform: scale(0.95);
-      background: rgba(255, 255, 255, 0.25);
-    }
-
-    .portal-btn:focus-visible {
-      outline: 3px solid #38bdf8;
-      outline-offset: 3px;
-    }
-
-    /* Header */
-    .header {
-      text-align: center;
-      margin-bottom: 1.75rem;
-      max-width: 720px;
-      margin-left: auto;
-      margin-right: auto;
-    }
-
-    .header-badge {
-      display: inline-block;
-      padding: 0.35rem 0.85rem;
-      background: rgba(255, 255, 255, 0.12);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 50px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      color: #fbbf24;
-      margin-bottom: 0.5rem;
-    }
-
-    .header h1 {
-      font-size: clamp(2rem, 5vw, 2.75rem);
-      font-weight: 900;
-      background: linear-gradient(135deg, #ffffff 0%, #fde68a 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      letter-spacing: -0.5px;
-    }
-
-    .header p {
-      font-size: 0.95rem;
-      color: #a89bc9;
-      margin-top: 0.35rem;
-      line-height: 1.45;
-    }
-
-    .device-pills {
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
       display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(16px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+      pointer-events: none;
+    }
+
+    .ui-layer > * { pointer-events: auto; }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       flex-wrap: wrap;
-      justify-content: center;
-      gap: 0.5rem;
-      margin-top: 0.9rem;
     }
 
-    .device-pill {
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 1rem;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .pill-btn {
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-family: var(--font);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      text-decoration: none;
       display: inline-flex;
       align-items: center;
-      gap: 0.35rem;
-      padding: 0.3rem 0.75rem;
-      border-radius: 50px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: #e2e8f0;
+      gap: 8px;
     }
 
-    /* Sims Grid */
-    .sims-grid {
+    .pill-btn.vr {
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .pill-btn.install {
+      background: #06d6a0;
+      color: #06131c;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Beat-Saber-style 3-column floating layout on 2D/iPad */
+    .stage-deck {
       display: grid;
-      grid-template-columns: 1fr;
-      gap: 1.25rem;
-      max-width: 1000px;
-      margin: 0 auto;
-    }
-
-    /* Sim Card */
-    .sim-card {
-      text-decoration: none;
-      border-radius: var(--card-radius);
-      display: flex;
-      align-items: center;
-      padding: 1.25rem;
-      position: relative;
-      background: rgba(255, 255, 255, 0.07);
-      border: 2px solid rgba(255, 255, 255, 0.15);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      overflow: hidden;
-      touch-action: manipulation;
-      transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.15s ease, border-color 0.15s ease;
-    }
-
-    .sim-card:active {
-      transform: scale(0.97);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-      border-color: rgba(255, 255, 255, 0.4);
-    }
-
-    .sim-card:focus-visible {
-      outline: 3px solid #38bdf8;
-      outline-offset: 4px;
-    }
-
-    /* Accent themes per sim */
-    .sim-mri {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.35) 0%, rgba(20, 184, 166, 0.18) 100%);
-      border-color: rgba(56, 189, 248, 0.45);
-    }
-
-    .card-icon {
-      width: 60px;
-      height: 60px;
-      min-width: 60px;
-      border-radius: 16px;
-      background: rgba(255, 255, 255, 0.15);
-      display: flex;
+      grid-template-columns: 180px minmax(260px, 420px) minmax(240px, 340px);
+      gap: 16px;
       align-items: center;
       justify-content: center;
-      margin-right: 1.1rem;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      margin: auto 0;
     }
 
-    .card-icon svg {
-      width: 34px;
-      height: 34px;
-      stroke: #ffffff;
-      fill: none;
-      stroke-width: 2.2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .card-content {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .card-title {
-      font-size: 1.15rem;
-      font-weight: 800;
-      color: #ffffff;
-      letter-spacing: -0.2px;
-    }
-
-    .card-desc {
-      font-size: 0.85rem;
-      color: rgba(255, 255, 255, 0.78);
-      margin-top: 0.25rem;
-      line-height: 1.35;
-    }
-
-    .play-btn {
-      width: 40px;
-      height: 40px;
-      min-width: 40px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.2);
+    .wing {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px;
       display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-left: 0.75rem;
-      border: 1px solid rgba(255, 255, 255, 0.3);
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
     }
 
-    .play-btn svg {
-      width: 18px;
-      height: 18px;
-      fill: #ffffff;
-      margin-left: 2px;
+    .filter-btn {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      font-size: 0.9rem;
     }
 
-    /* Empty / Ready Placeholder */
-    .empty-state {
-      grid-column: 1 / -1;
-      text-align: center;
-      padding: 2.5rem 1.5rem;
-      border-radius: var(--card-radius);
+    .filter-btn.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.2);
+    }
+
+    .app-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 2px solid var(--border);
       background: rgba(255, 255, 255, 0.05);
-      border: 2px dashed rgba(255, 255, 255, 0.2);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .app-row.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.16);
+      transform: scale(1.02);
+    }
+
+    .app-row strong { font-size: 1rem; }
+    .app-row span { font-size: 0.78rem; color: var(--muted); }
+
+    .detail-cat {
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .detail-title {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+
+    .detail-desc {
+      margin: 0;
+      font-size: 0.9rem;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .detail-devices {
+      font-size: 0.8rem;
       color: #cbd5e1;
     }
 
-    .empty-state h2 {
-      font-size: 1.25rem;
+    .launch-btn {
+      margin-top: 6px;
+      padding: 14px 18px;
+      border-radius: 14px;
+      border: none;
+      background: var(--success);
+      color: #06131c;
       font-weight: 800;
-      color: #ffffff;
-      margin-bottom: 0.5rem;
+      font-size: 1rem;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
     }
 
-    .empty-state p {
-      font-size: 0.9rem;
-      color: #94a3b8;
-      max-width: 460px;
-      margin: 0 auto;
-      line-height: 1.45;
-    }
-
-    /* Responsive Breakpoints */
-    @media (min-width: 600px) {
-      body {
-        padding-top: calc(4rem + var(--safe-top));
-        padding-left: 2rem;
-        padding-right: 2rem;
-      }
-
-      .sims-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 1.5rem;
-      }
-    }
-
-    @media (min-width: 900px) {
-      .sims-grid {
-        grid-template-columns: repeat(3, 1fr);
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .portal-btn,
-      .sim-card {
-        transition: none;
+    @media (max-width: 860px) {
+      .stage-deck {
+        grid-template-columns: 1fr;
+        max-height: 76vh;
+        overflow-y: auto;
       }
     }
   </style>
 </head>
 <body>
+  <div id="hub-canvas"></div>
 
-  <!-- Top Navigation back to Main Portal -->
-  <nav class="portal-bar" aria-label="Portal navigation">
-    <a href="../index.html" class="portal-btn">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M19 12H5M12 19l-7-7 7-7"/>
-      </svg>
-      Main Portal
-    </a>
-  </nav>
-
-  <!-- Header -->
-  <header class="header">
-    <div class="header-badge">Riley Tech Studio</div>
-    <h1>XR EDU Sims</h1>
-    <p>WebXR medical prep &amp; calming experiences designed for pediatric patients</p>
-    <div class="device-pills">
-      <span class="device-pill">Meta Quest (WebXR)</span>
-      <span class="device-pill">iPad &amp; Touch</span>
-    </div>
-  </header>
-
-  <!-- Simulations Grid -->
-  <main class="sims-grid">
-
-    <!-- MRI PREP SIM -->
-    <a href="https://rileytechstudio.github.io/mri-sim-webxr/" class="sim-card sim-mri">
-      <div class="card-icon">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="11" r="7" />
-          <circle cx="12" cy="11" r="3" />
-          <path d="M5 18h14" />
-          <path d="M9 14v4M15 14v4" />
-        </svg>
+  <div class="ui-layer">
+    <header class="top-bar">
+      <div class="brand">
+        <span>XR EDU &amp; Games Hub</span>
       </div>
-      <div class="card-content">
-        <div class="card-title">MRI Prep Sim</div>
-        <div class="card-desc">Explore an MRI room, sights, and sounds before your scan</div>
+      <div class="top-actions">
+        <button id="btn-install" class="pill-btn install hidden" type="button">Install App</button>
+        <button id="btn-enter-vr" class="pill-btn vr hidden" type="button">Enter VR Hub</button>
+        <a href="../index.html" class="pill-btn">Main Portal</a>
       </div>
-      <div class="play-btn" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21" /></svg>
-      </div>
-    </a>
+    </header>
 
-  </main>
+    <main class="stage-deck">
+      <!-- Left Wing: Categories -->
+      <aside class="wing" aria-label="Categories">
+        <button class="filter-btn active" data-filter="All" type="button">All Apps</button>
+        <button class="filter-btn" data-filter="Medical Prep" type="button">Medical Prep</button>
+        <button class="filter-btn" data-filter="Games" type="button">Games</button>
+      </aside>
 
+      <!-- Center: App List -->
+      <section id="app-list" class="wing" aria-label="Select App"></section>
+
+      <!-- Right Wing: Preview & Launch -->
+      <section class="wing" aria-label="App Details">
+        <span id="detail-cat" class="detail-cat">Medical Prep</span>
+        <h1 id="detail-title" class="detail-title">MRI Prep Sim</h1>
+        <p id="detail-desc" class="detail-desc"></p>
+        <span id="detail-devices" class="detail-devices"></span>
+        <a id="btn-launch" class="launch-btn" href="https://rileytechstudio.github.io/mri-sim-webxr/">Launch Experience</a>
+      </section>
+    </main>
+
+    <div></div>
+  </div>
+
+  <script type="module">
+    import { BeatSaberVRHub } from './js/vr-hub.js';
+
+    const appListEl = document.getElementById('app-list');
+    const detailCat = document.getElementById('detail-cat');
+    const detailTitle = document.getElementById('detail-title');
+    const detailDesc = document.getElementById('detail-desc');
+    const detailDevices = document.getElementById('detail-devices');
+    const btnLaunch = document.getElementById('btn-launch');
+    const btnEnterVR = document.getElementById('btn-enter-vr');
+    const btnInstall = document.getElementById('btn-install');
+    const filterButtons = document.querySelectorAll('.filter-btn');
+
+    let vrSession = null;
+
+    const hub = new BeatSaberVRHub(document.getElementById('hub-canvas'), {
+      onFilterChange: (filter, apps) => {
+        filterButtons.forEach((b) => b.classList.toggle('active', b.dataset.filter === filter));
+        render2DList(apps, 0);
+        if (apps[0]) render2DDetail(apps[0]);
+      },
+      onSelectApp: (app) => {
+        render2DList(hub.filteredApps, hub.selectedIndex);
+        render2DDetail(app);
+      },
+      onLaunchApp: async (app) => {
+        if (vrSession) {
+          try { await vrSession.end(); } catch (_) {}
+        }
+        window.location.href = app.url;
+      }
+    });
+
+    function render2DList(apps, selectedIdx) {
+      appListEl.innerHTML = '';
+      apps.forEach((app, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `app-row${idx === selectedIdx ? ' active' : ''}`;
+        btn.innerHTML = `<strong>${app.title}</strong><span>${app.category} • ${app.devices}</span>`;
+        btn.addEventListener('click', () => hub.selectIndex(idx));
+        appListEl.appendChild(btn);
+      });
+    }
+
+    function render2DDetail(app) {
+      if (!app) return;
+      detailCat.textContent = app.category;
+      detailCat.style.color = app.accent;
+      detailTitle.textContent = app.title;
+      detailDesc.textContent = app.desc;
+      detailDevices.textContent = app.devices;
+      btnLaunch.href = app.url;
+    }
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => hub.setFilter(btn.dataset.filter));
+    });
+
+    render2DList(hub.filteredApps, 0);
+    render2DDetail(hub.filteredApps[0]);
+
+    // WebXR (Meta Quest)
+    if ('xr' in navigator) {
+      navigator.xr.isSessionSupported('immersive-vr').then((supported) => {
+        if (!supported) return;
+        btnEnterVR.classList.remove('hidden');
+        btnEnterVR.addEventListener('click', async () => {
+          if (vrSession) {
+            await vrSession.end();
+            vrSession = null;
+            return;
+          }
+          vrSession = await navigator.xr.requestSession('immersive-vr', {
+            optionalFeatures: ['local-floor', 'bounded-floor']
+          });
+          vrSession.addEventListener('end', () => { vrSession = null; });
+          await hub.renderer.xr.setSession(vrSession);
+        });
+      }).catch(() => {});
+    }
+
+    // PWA Install Prompt & Service Worker
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      btnInstall.classList.remove('hidden');
+    });
+
+    btnInstall.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      btnInstall.classList.add('hidden');
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
 </body>
 </html>
