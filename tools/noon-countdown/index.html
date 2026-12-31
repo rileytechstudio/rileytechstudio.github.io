@@ -893,6 +893,41 @@
         </div>
       </div>
 
+      <div>
+        <div class="section-title">4. Music &amp; Sound Effects</div>
+        <div class="grid-2">
+          <div class="file-input-wrap">
+            <label for="music-before-file">Countdown Music (optional — loops while waiting)</label>
+            <input type="file" id="music-before-file" accept="audio/*">
+          </div>
+          <div class="file-input-wrap">
+            <label for="music-after-file">Celebration Music (optional — plays at 0)</label>
+            <input type="file" id="music-after-file" accept="audio/*">
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top: 0.85rem;">
+          <div class="field">
+            <label for="music-volume">Music Volume (<span id="music-volume-val">75%</span>)</label>
+            <div class="range-row">
+              <input type="range" id="music-volume" min="0" max="100" value="75">
+            </div>
+          </div>
+          <div class="field" style="justify-content: center; gap: 0.5rem;">
+            <label class="checkbox-row" style="margin-top: 0;">
+              <input type="checkbox" id="music-after-loop" checked>
+              <span>Loop celebration music</span>
+            </label>
+            <div class="time-row">
+              <label class="checkbox-row" style="margin-top: 0; flex: 1;">
+                <input type="checkbox" id="whoosh-sfx-toggle" checked>
+                <span>Whoosh SFX on final 10 seconds</span>
+              </label>
+              <button type="button" id="test-whoosh-btn" class="btn-small">Test Whoosh</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="action-bar">
         <button type="button" id="launch-btn" class="btn-launch">Launch Fullscreen Countdown</button>
         <button type="button" id="test-15s-btn" class="btn-test">Test 15s Countdown</button>
@@ -914,10 +949,14 @@
     <canvas id="confetti-canvas"></canvas>
 
     <div class="stage-controls" id="stage-controls">
+      <button type="button" id="btn-mute-audio" class="stage-btn">Mute Audio</button>
       <button type="button" id="btn-replay-confetti" class="stage-btn">Pop Confetti</button>
       <button type="button" id="btn-toggle-fs" class="stage-btn">Fullscreen</button>
       <button type="button" id="btn-exit-stage" class="stage-btn">Back to Setup</button>
     </div>
+
+    <audio id="audio-before" loop preload="auto"></audio>
+    <audio id="audio-after" preload="auto"></audio>
 
     <div class="countdown-content">
       <div id="stage-banner" class="event-banner">COUNTDOWN TO NOON</div>
@@ -965,6 +1004,18 @@
       const scrimVal = document.getElementById('scrim-val');
       const flyInToggle = document.getElementById('fly-in-toggle');
 
+      const musicBeforeInput = document.getElementById('music-before-file');
+      const musicAfterInput = document.getElementById('music-after-file');
+      const musicAfterLoopCheck = document.getElementById('music-after-loop');
+      const musicVolumeRange = document.getElementById('music-volume');
+      const musicVolumeVal = document.getElementById('music-volume-val');
+      const whooshSfxToggle = document.getElementById('whoosh-sfx-toggle');
+      const testWhooshBtn = document.getElementById('test-whoosh-btn');
+
+      const audioBefore = document.getElementById('audio-before');
+      const audioAfter = document.getElementById('audio-after');
+      const btnMuteAudio = document.getElementById('btn-mute-audio');
+
       const launchBtn = document.getElementById('launch-btn');
       const test15sBtn = document.getElementById('test-15s-btn');
 
@@ -990,6 +1041,10 @@
       let selectedBgMode = 'canvas';
       let localVideoObjectUrl = null;
       let localCelebrateVideoObjectUrl = null;
+      let musicBeforeObjectUrl = null;
+      let musicAfterObjectUrl = null;
+      let isStageMuted = false;
+      let audioCtx = null;
       let targetTimestamp = 0;
       let countdownTimer = null;
       let lastRenderedKey = '';
@@ -1106,6 +1161,137 @@
         if (file) {
           localCelebrateVideoObjectUrl = URL.createObjectURL(file);
         }
+      });
+
+      musicVolumeRange.addEventListener('input', () => {
+        musicVolumeVal.textContent = `${musicVolumeRange.value}%`;
+        const vol = Number(musicVolumeRange.value) / 100;
+        audioBefore.volume = vol;
+        audioAfter.volume = vol;
+      });
+
+      musicBeforeInput.addEventListener('change', () => {
+        if (musicBeforeObjectUrl) {
+          URL.revokeObjectURL(musicBeforeObjectUrl);
+          musicBeforeObjectUrl = null;
+        }
+        const file = musicBeforeInput.files && musicBeforeInput.files[0];
+        if (file) {
+          musicBeforeObjectUrl = URL.createObjectURL(file);
+        }
+      });
+
+      musicAfterInput.addEventListener('change', () => {
+        if (musicAfterObjectUrl) {
+          URL.revokeObjectURL(musicAfterObjectUrl);
+          musicAfterObjectUrl = null;
+        }
+        const file = musicAfterInput.files && musicAfterInput.files[0];
+        if (file) {
+          musicAfterObjectUrl = URL.createObjectURL(file);
+        }
+      });
+
+      // ---------- Audio & Whoosh SFX ----------
+      function ensureAudioContext() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playWhooshSfx(secondsLeft = 10) {
+        if (isStageMuted) return;
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+
+        const now = ctx.currentTime;
+        const duration = 0.42;
+
+        // Filtered noise whoosh
+        const bufferSize = Math.floor(ctx.sampleRate * duration);
+        const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.Q.setValueAtTime(2.0, now);
+        const pitchBoost = 1 + (10 - Math.min(10, Math.max(1, secondsLeft))) * 0.08;
+        filter.frequency.setValueAtTime(200 * pitchBoost, now);
+        filter.frequency.exponentialRampToValueAtTime(2400 * pitchBoost, now + 0.16);
+        filter.frequency.exponentialRampToValueAtTime(320, now + duration);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.55, now + 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(now);
+        noise.stop(now + duration);
+
+        // Subtle punchy thump on the number fly-in
+        const osc = ctx.createOscillator();
+        const oscGain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(115 * pitchBoost, now + 0.08);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.28);
+        oscGain.gain.setValueAtTime(0.001, now + 0.08);
+        oscGain.gain.linearRampToValueAtTime(0.28, now + 0.11);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.connect(oscGain);
+        oscGain.connect(ctx.destination);
+        osc.start(now + 0.08);
+        osc.stop(now + 0.3);
+      }
+
+      function playCelebrationWhoosh() {
+        if (isStageMuted) return;
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const duration = 0.75;
+
+        const bufferSize = Math.floor(ctx.sampleRate * duration);
+        const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(3200, now);
+        filter.frequency.exponentialRampToValueAtTime(180, now + duration);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.65, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(now);
+        noise.stop(now + duration);
+      }
+
+      testWhooshBtn.addEventListener('click', () => {
+        isStageMuted = false;
+        playWhooshSfx(5);
       });
 
       // ---------- Animated Party Background Canvas ----------
@@ -1334,6 +1520,14 @@
               bgCelebrateVideo.classList.add('visible');
               bgCelebrateVideo.play().catch(() => {});
             }
+            audioBefore.pause();
+            if (musicAfterObjectUrl) {
+              audioAfter.currentTime = 0;
+              audioAfter.play().catch(() => {});
+            }
+            if (whooshSfxToggle.checked) {
+              playCelebrationWhoosh();
+            }
             triggerPartyCelebration();
           }
           return;
@@ -1421,6 +1615,10 @@
             resizeConfetti();
             spawnConfettiBurst(confettiCanvas.width * 0.5, confettiCanvas.height * 0.55, 16, 0.65);
             if (!confettiAnimId) runConfettiLoop();
+
+            if (whooshSfxToggle.checked) {
+              playWhooshSfx(totalSeconds);
+            }
 
             lastRenderedKey = key;
             lastMode = 'f';
@@ -1531,9 +1729,47 @@
         }, 3000);
       }
 
+      function setupAudio() {
+        ensureAudioContext();
+        const vol = Number(musicVolumeRange.value) / 100;
+        isStageMuted = false;
+        btnMuteAudio.textContent = 'Mute Audio';
+
+        audioBefore.pause();
+        audioBefore.removeAttribute('src');
+        audioAfter.pause();
+        audioAfter.removeAttribute('src');
+
+        if (musicBeforeObjectUrl) {
+          audioBefore.src = musicBeforeObjectUrl;
+          audioBefore.volume = vol;
+          audioBefore.muted = false;
+          audioBefore.currentTime = 0;
+          audioBefore.play().catch(() => {});
+        }
+        if (musicAfterObjectUrl) {
+          audioAfter.src = musicAfterObjectUrl;
+          audioAfter.volume = vol;
+          audioAfter.loop = musicAfterLoopCheck.checked;
+          audioAfter.muted = false;
+          audioAfter.load();
+        }
+      }
+
+      function stopAudio() {
+        audioBefore.pause();
+        audioBefore.removeAttribute('src');
+        audioBefore.load();
+
+        audioAfter.pause();
+        audioAfter.removeAttribute('src');
+        audioAfter.load();
+      }
+
       function startStage(customTargetMs) {
         clearError();
         if (!setupBackground()) return;
+        setupAudio();
 
         targetTimestamp = customTargetMs;
         lastRenderedKey = '';
@@ -1559,6 +1795,7 @@
         clearInterval(countdownTimer);
         countdownTimer = null;
         stopConfetti();
+        stopAudio();
         resetBackgrounds();
         stageView.classList.remove('active', 'mode-seconds', 'mode-final-ten', 'mode-celebrate');
         configView.classList.remove('hidden');
@@ -1586,6 +1823,13 @@
 
       btnReplayConfetti.addEventListener('click', () => {
         triggerPartyCelebration();
+      });
+
+      btnMuteAudio.addEventListener('click', () => {
+        isStageMuted = !isStageMuted;
+        audioBefore.muted = isStageMuted;
+        audioAfter.muted = isStageMuted;
+        btnMuteAudio.textContent = isStageMuted ? 'Unmute Audio' : 'Mute Audio';
       });
 
       stageView.addEventListener('mousemove', bumpStageControls);
