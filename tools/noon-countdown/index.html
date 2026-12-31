@@ -811,6 +811,16 @@
             <input type="text" id="celebrate-sub" value="Riley Children's Hospital" maxlength="60">
           </div>
         </div>
+
+        <div class="field" style="margin-top: 1rem;">
+          <label for="clock-offset-range">Clock Sync Offset (±2.00s for syncing two devices): <strong id="clock-offset-val" style="color: #fbbf24;">0.00s</strong></label>
+          <div class="time-row">
+            <button type="button" id="offset-minus-btn" class="btn-small" aria-label="Subtract 0.05 seconds">-0.05s</button>
+            <input type="range" id="clock-offset-range" min="-2000" max="2000" step="50" value="0" style="flex: 1;">
+            <button type="button" id="offset-plus-btn" class="btn-small" aria-label="Add 0.05 seconds">+0.05s</button>
+            <button type="button" id="offset-reset-btn" class="btn-small">0.00s</button>
+          </div>
+        </div>
       </div>
 
       <div>
@@ -985,6 +995,11 @@
       const bannerInput = document.getElementById('banner-text');
       const celebrateTitleInput = document.getElementById('celebrate-title');
       const celebrateSubInput = document.getElementById('celebrate-sub');
+      const clockOffsetRange = document.getElementById('clock-offset-range');
+      const clockOffsetVal = document.getElementById('clock-offset-val');
+      const offsetMinusBtn = document.getElementById('offset-minus-btn');
+      const offsetPlusBtn = document.getElementById('offset-plus-btn');
+      const offsetResetBtn = document.getElementById('offset-reset-btn');
 
       const modeTabs = document.querySelectorAll('.mode-tab');
       const panels = {
@@ -1137,6 +1152,26 @@
 
       scrimRange.addEventListener('input', () => {
         scrimVal.textContent = `${scrimRange.value}%`;
+      });
+
+      function updateClockOffsetLabel() {
+        const ms = Number(clockOffsetRange.value) || 0;
+        const sec = (ms / 1000).toFixed(2);
+        clockOffsetVal.textContent = ms > 0 ? `+${sec}s` : `${sec}s`;
+      }
+
+      clockOffsetRange.addEventListener('input', updateClockOffsetLabel);
+      offsetMinusBtn.addEventListener('click', () => {
+        clockOffsetRange.value = Math.max(-2000, Number(clockOffsetRange.value) - 50);
+        updateClockOffsetLabel();
+      });
+      offsetPlusBtn.addEventListener('click', () => {
+        clockOffsetRange.value = Math.min(2000, Number(clockOffsetRange.value) + 50);
+        updateClockOffsetLabel();
+      });
+      offsetResetBtn.addEventListener('click', () => {
+        clockOffsetRange.value = 0;
+        updateClockOffsetLabel();
       });
 
       localVideoInput.addEventListener('change', () => {
@@ -1505,7 +1540,8 @@
       }
 
       function updateCountdown() {
-        const remainingMs = targetTimestamp - Date.now();
+        const offsetMs = Number(clockOffsetRange.value) || 0;
+        const remainingMs = (targetTimestamp + offsetMs) - Date.now();
         const totalSeconds = Math.ceil(remainingMs / 1000);
 
         if (totalSeconds <= 0) {
@@ -1788,7 +1824,7 @@
 
         updateCountdown();
         clearInterval(countdownTimer);
-        countdownTimer = setInterval(updateCountdown, 100);
+        countdownTimer = setInterval(updateCountdown, 25);
       }
 
       function stopStage() {
