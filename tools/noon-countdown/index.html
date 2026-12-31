@@ -51,6 +51,74 @@
       display: none;
     }
 
+    /* Slide-out Sidebar Drawer Mode while Countdown is Running */
+    .config-view.drawer-mode {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: min(480px, 94vw);
+      min-height: 100vh;
+      z-index: 250;
+      padding: 1.15rem;
+      background: rgba(13, 9, 30, 0.94);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-right: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 24px 0 64px rgba(0, 0, 0, 0.75);
+      overflow-y: auto;
+      align-items: stretch;
+      transform: translateX(-105%);
+      transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.2, 1);
+      display: flex;
+    }
+
+    .config-view.drawer-mode.drawer-open {
+      transform: translateX(0);
+    }
+
+    .config-view.drawer-mode .config-header,
+    .config-view.drawer-mode .top-nav {
+      display: none;
+    }
+
+    .drawer-topbar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-bottom: 0.85rem;
+      margin-bottom: 0.85rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      position: sticky;
+      top: -1.15rem;
+      background: rgba(13, 9, 30, 0.96);
+      padding-top: 0.5rem;
+      z-index: 5;
+    }
+
+    .config-view.drawer-mode .drawer-topbar {
+      display: flex;
+    }
+
+    .drawer-title {
+      font-size: 1.05rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #fde68a;
+    }
+
+    .config-view.drawer-mode .config-card {
+      max-width: 100%;
+      padding: 1.15rem;
+      box-shadow: none;
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .config-view.drawer-mode .grid-2 {
+      grid-template-columns: 1fr;
+    }
+
     .top-nav {
       width: 100%;
       max-width: 860px;
@@ -814,6 +882,11 @@
 
   <!-- ================= CONFIG / SETUP PAGE ================= -->
   <main id="config-view" class="config-view">
+    <div class="drawer-topbar">
+      <span class="drawer-title">Live Settings</span>
+      <button type="button" id="btn-close-drawer" class="btn-small">Hide Sidebar &times;</button>
+    </div>
+
     <nav class="top-nav" aria-label="Breadcrumb">
       <a href="../index.html" class="back-link">
         <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" aria-hidden="true">
@@ -1054,10 +1127,11 @@
     <canvas id="confetti-canvas"></canvas>
 
     <div class="stage-controls" id="stage-controls">
+      <button type="button" id="btn-open-settings" class="stage-btn">Settings</button>
       <button type="button" id="btn-mute-audio" class="stage-btn">Mute Audio</button>
       <button type="button" id="btn-replay-confetti" class="stage-btn">Pop Confetti</button>
       <button type="button" id="btn-toggle-fs" class="stage-btn">Fullscreen</button>
-      <button type="button" id="btn-exit-stage" class="stage-btn">Back to Setup</button>
+      <button type="button" id="btn-exit-stage" class="stage-btn">Exit</button>
     </div>
 
     <audio id="audio-before" loop preload="auto"></audio>
@@ -1157,6 +1231,8 @@
       const stageCelebrateSub = document.getElementById('stage-celebrate-sub');
 
       const stageControls = document.getElementById('stage-controls');
+      const btnOpenSettings = document.getElementById('btn-open-settings');
+      const btnCloseDrawer = document.getElementById('btn-close-drawer');
       const btnExitStage = document.getElementById('btn-exit-stage');
       const btnToggleFs = document.getElementById('btn-toggle-fs');
       const btnReplayConfetti = document.getElementById('btn-replay-confetti');
@@ -1240,13 +1316,41 @@
       }
 
       // ---------- Config Interactions ----------
-      targetTimeInput.addEventListener('input', updateTargetPreview);
+      function applyLiveTargetTime() {
+        updateTargetPreview();
+        if (stageView.classList.contains('active')) {
+          targetTimestamp = computeTargetTimestamp(targetTimeInput.value).timestamp;
+          hasCelebrated = false;
+          updateCountdown();
+        }
+      }
+
+      targetTimeInput.addEventListener('input', applyLiveTargetTime);
       resetNoonBtn.addEventListener('click', () => {
         targetTimeInput.value = '12:00';
-        updateTargetPreview();
+        applyLiveTargetTime();
       });
       setInterval(updateTargetPreview, 15000);
       updateTargetPreview();
+
+      bannerInput.addEventListener('input', () => {
+        stageBanner.textContent = bannerInput.value.trim() || 'COUNTDOWN TO NOON';
+      });
+      celebrateTitleInput.addEventListener('input', () => {
+        stageCelebrateTitle.textContent = celebrateTitleInput.value.trim() || 'HAPPY NEW YEAR!';
+      });
+      celebrateSubInput.addEventListener('input', () => {
+        stageCelebrateSub.textContent = celebrateSubInput.value.trim() || '';
+      });
+      canvasThemeSelect.addEventListener('change', () => {
+        if (stageView.classList.contains('active') && selectedBgMode === 'canvas' && !isWaitingActive) {
+          stopBgCanvas();
+          startBgCanvas(canvasThemeSelect.value);
+        }
+      });
+      musicAfterLoopCheck.addEventListener('change', () => {
+        audioAfter.loop = musicAfterLoopCheck.checked;
+      });
 
       modeTabs.forEach((tab) => {
         tab.addEventListener('click', () => {
@@ -1265,6 +1369,12 @@
 
       scrimRange.addEventListener('input', () => {
         scrimVal.textContent = `${scrimRange.value}%`;
+        if (stageView.classList.contains('active')) {
+          const scrimAlpha = Number(scrimRange.value) / 100;
+          scrimLayer.style.background = isWaitingActive
+            ? `radial-gradient(circle at center, rgba(6, 4, 18, ${(scrimAlpha * 0.35).toFixed(2)}) 0%, rgba(6, 4, 18, ${Math.min(0.85, scrimAlpha + 0.1).toFixed(2)}) 100%)`
+            : `radial-gradient(circle at center, rgba(6, 4, 18, ${(scrimAlpha * 0.55).toFixed(2)}) 0%, rgba(6, 4, 18, ${Math.min(0.92, scrimAlpha + 0.2).toFixed(2)}) 100%)`;
+        }
       });
 
       function updateClockOffsetLabel() {
@@ -2143,7 +2253,9 @@
         stageCelebrateTitle.textContent = celebrateTitleInput.value.trim() || 'HAPPY NEW YEAR!';
         stageCelebrateSub.textContent = celebrateSubInput.value.trim() || '';
 
-        configView.classList.add('hidden');
+        configView.classList.remove('hidden', 'drawer-open');
+        configView.classList.add('drawer-mode');
+        launchBtn.textContent = 'Apply & Restart Countdown';
         stageView.classList.add('active');
         bumpStageControls();
         enterFullscreen();
@@ -2161,9 +2273,28 @@
         stopAudio();
         resetBackgrounds();
         stageView.classList.remove('active', 'mode-waiting', 'mode-seconds', 'mode-final-ten', 'mode-celebrate');
-        configView.classList.remove('hidden');
+        configView.classList.remove('hidden', 'drawer-mode', 'drawer-open');
+        launchBtn.textContent = 'Launch Fullscreen Countdown';
         exitFullscreen();
       }
+
+      function toggleDrawer(open) {
+        const shouldOpen = typeof open === 'boolean' ? open : !configView.classList.contains('drawer-open');
+        configView.classList.toggle('drawer-open', shouldOpen);
+      }
+
+      btnOpenSettings.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleDrawer(true);
+      });
+
+      btnCloseDrawer.addEventListener('click', () => toggleDrawer(false));
+
+      stageView.addEventListener('click', (e) => {
+        if (configView.classList.contains('drawer-open') && !e.target.closest('#stage-controls')) {
+          toggleDrawer(false);
+        }
+      });
 
       launchBtn.addEventListener('click', () => {
         const { timestamp } = computeTargetTimestamp(targetTimeInput.value);
