@@ -907,8 +907,12 @@
         <div class="section-title">4. Music &amp; Sound Effects</div>
         <div class="grid-2">
           <div class="file-input-wrap">
-            <label for="music-before-file">Countdown Music (optional — loops while waiting)</label>
+            <label for="music-before-file">Countdown Music (default track loaded — loops while waiting)</label>
             <input type="file" id="music-before-file" accept="audio/*">
+            <label class="checkbox-row" style="margin-top: 0.25rem;">
+              <input type="checkbox" id="music-before-default" checked>
+              <span>Use built-in countdown music if no file chosen</span>
+            </label>
           </div>
           <div class="file-input-wrap">
             <label for="music-after-file">Celebration Music (optional — plays at 0)</label>
@@ -1020,6 +1024,7 @@
       const flyInToggle = document.getElementById('fly-in-toggle');
 
       const musicBeforeInput = document.getElementById('music-before-file');
+      const musicBeforeDefaultCheck = document.getElementById('music-before-default');
       const musicAfterInput = document.getElementById('music-after-file');
       const musicAfterLoopCheck = document.getElementById('music-after-loop');
       const musicVolumeRange = document.getElementById('music-volume');
@@ -1053,10 +1058,11 @@
       const btnReplayConfetti = document.getElementById('btn-replay-confetti');
 
       // ---------- State ----------
+      const DEFAULT_COUNTDOWN_MUSIC_URL = 'default-countdown-music.mp3';
       let selectedBgMode = 'canvas';
       let localVideoObjectUrl = null;
       let localCelebrateVideoObjectUrl = null;
-      let musicBeforeObjectUrl = null;
+      let musicBeforeObjectUrl = DEFAULT_COUNTDOWN_MUSIC_URL;
       let musicAfterObjectUrl = null;
       let isStageMuted = false;
       let audioCtx = null;
@@ -1206,13 +1212,21 @@
       });
 
       musicBeforeInput.addEventListener('change', () => {
-        if (musicBeforeObjectUrl) {
+        if (musicBeforeObjectUrl && musicBeforeObjectUrl.startsWith('blob:')) {
           URL.revokeObjectURL(musicBeforeObjectUrl);
-          musicBeforeObjectUrl = null;
         }
         const file = musicBeforeInput.files && musicBeforeInput.files[0];
         if (file) {
           musicBeforeObjectUrl = URL.createObjectURL(file);
+        } else {
+          musicBeforeObjectUrl = musicBeforeDefaultCheck.checked ? DEFAULT_COUNTDOWN_MUSIC_URL : null;
+        }
+      });
+
+      musicBeforeDefaultCheck.addEventListener('change', () => {
+        const hasCustomFile = musicBeforeInput.files && musicBeforeInput.files[0];
+        if (!hasCustomFile) {
+          musicBeforeObjectUrl = musicBeforeDefaultCheck.checked ? DEFAULT_COUNTDOWN_MUSIC_URL : null;
         }
       });
 
