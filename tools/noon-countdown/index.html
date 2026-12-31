@@ -941,6 +941,7 @@
                 <span>Whoosh SFX on final 10 seconds</span>
               </label>
               <button type="button" id="test-whoosh-btn" class="btn-small">Test Whoosh</button>
+              <button type="button" id="test-party-btn" class="btn-small">Test Party SFX</button>
             </div>
           </div>
         </div>
@@ -1036,6 +1037,7 @@
       const musicVolumeVal = document.getElementById('music-volume-val');
       const whooshSfxToggle = document.getElementById('whoosh-sfx-toggle');
       const testWhooshBtn = document.getElementById('test-whoosh-btn');
+      const testPartyBtn = document.getElementById('test-party-btn');
 
       const audioBefore = document.getElementById('audio-before');
       const audioAfter = document.getElementById('audio-after');
@@ -1267,94 +1269,211 @@
         return audioCtx;
       }
 
+      function createMasterBus(ctx) {
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.setValueAtTime(-12, ctx.currentTime);
+        comp.knee.setValueAtTime(18, ctx.currentTime);
+        comp.ratio.setValueAtTime(6, ctx.currentTime);
+        comp.attack.setValueAtTime(0.004, ctx.currentTime);
+        comp.release.setValueAtTime(0.22, ctx.currentTime);
+        comp.connect(ctx.destination);
+        return comp;
+      }
+
+      function createNoiseBuffer(ctx, duration, pinkTilt = false) {
+        const bufferSize = Math.floor(ctx.sampleRate * duration);
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          if (pinkTilt) {
+            b0 = 0.997 * b0 + white * 0.029;
+            b1 = 0.985 * b1 + white * 0.032;
+            b2 = 0.950 * b2 + white * 0.048;
+            data[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + white * 0.18) * 1.6));
+          } else {
+            data[i] = white;
+          }
+        }
+        return buffer;
+      }
+
       function playWhooshSfx(secondsLeft = 10) {
         if (isStageMuted) return;
         const ctx = ensureAudioContext();
         if (!ctx) return;
 
         const now = ctx.currentTime;
-        const duration = 0.42;
+        const duration = 0.65;
+        const bus = createMasterBus(ctx);
+        const urgency = 1 + (10 - Math.min(10, Math.max(1, secondsLeft))) * 0.065;
 
-        // Filtered noise whoosh
-        const bufferSize = Math.floor(ctx.sampleRate * duration);
-        const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-        const data = noiseBuffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-          data[i] = Math.random() * 2 - 1;
-        }
+        // Layer 1: Deep Sub-Bass Body Whoosh (warm pink noise)
+        const deepNoise = ctx.createBufferSource();
+        deepNoise.buffer = createNoiseBuffer(ctx, duration, true);
+        const deepFilter = ctx.createBiquadFilter();
+        deepFilter.type = 'lowpass';
+        deepFilter.Q.setValueAtTime(2.6, now);
+        deepFilter.frequency.setValueAtTime(75, now);
+        deepFilter.frequency.exponentialRampToValueAtTime(460 * urgency, now + 0.18);
+        deepFilter.frequency.exponentialRampToValueAtTime(55, now + duration);
 
-        const noise = ctx.createBufferSource();
-        noise.buffer = noiseBuffer;
+        const deepGain = ctx.createGain();
+        deepGain.gain.setValueAtTime(0.001, now);
+        deepGain.gain.exponentialRampToValueAtTime(0.9, now + 0.15);
+        deepGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.Q.setValueAtTime(2.0, now);
-        const pitchBoost = 1 + (10 - Math.min(10, Math.max(1, secondsLeft))) * 0.08;
-        filter.frequency.setValueAtTime(200 * pitchBoost, now);
-        filter.frequency.exponentialRampToValueAtTime(2400 * pitchBoost, now + 0.16);
-        filter.frequency.exponentialRampToValueAtTime(320, now + duration);
+        deepNoise.connect(deepFilter);
+        deepFilter.connect(deepGain);
+        deepGain.connect(bus);
+        deepNoise.start(now);
+        deepNoise.stop(now + duration);
 
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.exponentialRampToValueAtTime(0.55, now + 0.12);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        // Layer 2: Wide Stereo Air Sweep
+        [-0.55, 0.55].forEach((panVal, idx) => {
+          const airNoise = ctx.createBufferSource();
+          airNoise.buffer = createNoiseBuffer(ctx, duration, false);
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.Q.setValueAtTime(1.8, now);
+          const offset = idx === 0 ? 1.0 : 1.07;
+          bp.frequency.setValueAtTime(160 * urgency * offset, now);
+          bp.frequency.exponentialRampToValueAtTime(2700 * urgency * offset, now + 0.19);
+          bp.frequency.exponentialRampToValueAtTime(220, now + duration);
 
-        noise.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-        noise.start(now);
-        noise.stop(now + duration);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.exponentialRampToValueAtTime(0.42, now + 0.16);
+          g.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
-        // Subtle punchy thump on the number fly-in
-        const osc = ctx.createOscillator();
-        const oscGain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(115 * pitchBoost, now + 0.08);
-        osc.frequency.exponentialRampToValueAtTime(42, now + 0.28);
-        oscGain.gain.setValueAtTime(0.001, now + 0.08);
-        oscGain.gain.linearRampToValueAtTime(0.28, now + 0.11);
-        oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-        osc.connect(oscGain);
-        oscGain.connect(ctx.destination);
-        osc.start(now + 0.08);
-        osc.stop(now + 0.3);
+          if (ctx.createStereoPanner) {
+            const panner = ctx.createStereoPanner();
+            panner.pan.setValueAtTime(panVal, now);
+            airNoise.connect(bp);
+            bp.connect(g);
+            g.connect(panner);
+            panner.connect(bus);
+          } else {
+            airNoise.connect(bp);
+            bp.connect(g);
+            g.connect(bus);
+          }
+          airNoise.start(now);
+          airNoise.stop(now + duration);
+        });
+
+        // Layer 3: Epic Cinematic Sub-Impact Drop
+        const sub = ctx.createOscillator();
+        const subGain = ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(98 * urgency, now + 0.12);
+        sub.frequency.exponentialRampToValueAtTime(28, now + 0.52);
+        subGain.gain.setValueAtTime(0.001, now + 0.12);
+        subGain.gain.linearRampToValueAtTime(0.65, now + 0.15);
+        subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.54);
+        sub.connect(subGain);
+        subGain.connect(bus);
+        sub.start(now + 0.12);
+        sub.stop(now + 0.56);
       }
 
       function playCelebrationWhoosh() {
         if (isStageMuted) return;
         const ctx = ensureAudioContext();
         if (!ctx) return;
+
         const now = ctx.currentTime;
-        const duration = 0.75;
+        const bus = createMasterBus(ctx);
 
-        const bufferSize = Math.floor(ctx.sampleRate * duration);
-        const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-        const data = noiseBuffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-          data[i] = Math.random() * 2 - 1;
-        }
-        const noise = ctx.createBufferSource();
-        noise.buffer = noiseBuffer;
+        // Layer 1: Massive Confetti Cannon Boom
+        const boomSub = ctx.createOscillator();
+        const boomSubGain = ctx.createGain();
+        boomSub.type = 'sine';
+        boomSub.frequency.setValueAtTime(125, now);
+        boomSub.frequency.exponentialRampToValueAtTime(24, now + 0.85);
+        boomSubGain.gain.setValueAtTime(0.001, now);
+        boomSubGain.gain.linearRampToValueAtTime(0.95, now + 0.03);
+        boomSubGain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+        boomSub.connect(boomSubGain);
+        boomSubGain.connect(bus);
+        boomSub.start(now);
+        boomSub.stop(now + 0.92);
 
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(3200, now);
-        filter.frequency.exponentialRampToValueAtTime(180, now + duration);
+        const blastNoise = ctx.createBufferSource();
+        blastNoise.buffer = createNoiseBuffer(ctx, 1.3, true);
+        const blastFilter = ctx.createBiquadFilter();
+        blastFilter.type = 'lowpass';
+        blastFilter.frequency.setValueAtTime(4800, now);
+        blastFilter.frequency.exponentialRampToValueAtTime(110, now + 1.25);
+        const blastGain = ctx.createGain();
+        blastGain.gain.setValueAtTime(0.95, now);
+        blastGain.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
+        blastNoise.connect(blastFilter);
+        blastFilter.connect(blastGain);
+        blastGain.connect(bus);
+        blastNoise.start(now);
+        blastNoise.stop(now + 1.3);
 
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.65, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        // Layer 2: Staggered Stereo Firework Pops
+        [
+          { delay: 0.16, pan: -0.65, freq: 2200 },
+          { delay: 0.34, pan: 0.65, freq: 2600 },
+          { delay: 0.52, pan: 0.0, freq: 3100 }
+        ].forEach(({ delay, pan, freq }) => {
+          const t = now + delay;
+          const pop = ctx.createBufferSource();
+          pop.buffer = createNoiseBuffer(ctx, 0.45, false);
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.Q.setValueAtTime(1.2, t);
+          bp.frequency.setValueAtTime(freq, t);
+          bp.frequency.exponentialRampToValueAtTime(240, t + 0.42);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.6, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.44);
 
-        noise.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-        noise.start(now);
-        noise.stop(now + duration);
+          if (ctx.createStereoPanner) {
+            const p = ctx.createStereoPanner();
+            p.pan.setValueAtTime(pan, t);
+            pop.connect(bp);
+            bp.connect(g);
+            g.connect(p);
+            p.connect(bus);
+          } else {
+            pop.connect(bp);
+            bp.connect(g);
+            g.connect(bus);
+          }
+          pop.start(t);
+          pop.stop(t + 0.45);
+        });
+
+        // Layer 3: Uplifting Major Celebration Shimmer (C5 - E5 - G5 - C6)
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + 0.05);
+          osc.detune.setValueAtTime((idx - 1.5) * 6, now + 0.05);
+          g.gain.setValueAtTime(0.001, now + 0.05);
+          g.gain.linearRampToValueAtTime(0.14, now + 0.25);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 1.9);
+          osc.connect(g);
+          g.connect(bus);
+          osc.start(now + 0.05);
+          osc.stop(now + 1.95);
+        });
       }
 
       testWhooshBtn.addEventListener('click', () => {
         isStageMuted = false;
-        playWhooshSfx(5);
+        playWhooshSfx(3);
+      });
+
+      testPartyBtn.addEventListener('click', () => {
+        isStageMuted = false;
+        playCelebrationWhoosh();
       });
 
       // ---------- Animated Party Background Canvas ----------
