@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0d091e">
+  <title>Noon Year's Countdown — Riley Tech Studio</title>
+  <style>
+    :root {
+      --bg-gradient: radial-gradient(circle at 50% 0%, #2a1b4e 0%, #0d091e 100%);
+      --card-bg: rgba(20, 16, 42, 0.78);
+      --card-border: rgba(255, 255, 255, 0.16);
+      --accent: #f59e0b;
+      --accent-2: #ec4899;
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background: #0d091e;
+      font-family: var(--font-family);
+      color: var(--text-main);
+    }
+
+    body {
+      background: var(--bg-gradient);
+      overflow-x: hidden;
+    }
+
+    /* ================= CONFIG VIEW ================= */
+    .config-view {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.5rem 1.25rem 3rem;
+    }
+
+    .config-view.hidden {
+      display: none;
+    }
+
+    .top-nav {
+      width: 100%;
+      max-width: 860px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.5rem 1rem;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      color: #e2e8f0;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    .back-link:hover {
+      background: rgba(255, 255, 255, 0.16);
+      transform: translateX(-2px);
+    }
+
+    .back-link:focus-visible,
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 3px solid #38bdf8;
+      outline-offset: 2px;
+    }
+
+    .config-header {
+      text-align: center;
+      margin-bottom: 1.75rem;
+      max-width: 680px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.35rem 0.95rem;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: #fbbf24;
+      margin-bottom: 0.75rem;
+    }
+
+    h1 {
+      font-size: clamp(1.9rem, 5vw, 2.9rem);
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      background: linear-gradient(135deg, #ffffff 0%, #fde68a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.45rem;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1rem;
+      line-height: 1.45;
+    }
+
+    .config-card {
+      width: 100%;
+      max-width: 860px;
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 1.75rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .section-title {
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: #38bdf8;
+      margin-bottom: 0.75rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    input[type="text"],
+    input[type="time"],
+    select {
+      width: 100%;
+      padding: 0.72rem 0.9rem;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(10, 8, 24, 0.7);
+      color: #ffffff;
+      font-size: 0.98rem;
+      font-family: inherit;
+    }
+
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      cursor: pointer;
+    }
+
+    .time-row {
+      display: flex;
+      gap: 0.6rem;
+      align-items: center;
+    }
+
+    .btn-small {
+      padding: 0.72rem 0.95rem;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+
+    .btn-small:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .target-preview {
+      font-size: 0.85rem;
+      color: #fbbf24;
+      font-weight: 600;
+      margin-top: 0.15rem;
+    }
+
+    /* Background Mode Tabs */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.65rem;
+    }
+
+    .mode-tab {
+      padding: 0.85rem 0.75rem;
+      border-radius: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .mode-tab:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .mode-tab.active {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.18);
+      color: #ffffff;
+    }
+
+    .mode-panel {
+      margin-top: 0.85rem;
+      padding: 1rem;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .mode-panel.hidden {
+      display: none;
+    }
+
+    .helper-note {
+      font-size: 0.83rem;
+      color: #94a3b8;
+      line-height: 1.45;
+      margin-top: 0.5rem;
+    }
+
+    .helper-note strong {
+      color: #fde68a;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-top: 0.65rem;
+      cursor: pointer;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #f59e0b;
+      cursor: pointer;
+    }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: #f59e0b;
+      cursor: pointer;
+    }
+
+    .file-input-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    input[type="file"] {
+      font-size: 0.9rem;
+      color: #cbd5e1;
+    }
+
+    input[type="file"]::file-selector-button {
+      padding: 0.55rem 0.95rem;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font-weight: 700;
+      cursor: pointer;
+      margin-right: 0.75rem;
+    }
+
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.9rem;
+      padding-top: 0.5rem;
+    }
+
+    .btn-launch {
+      flex: 2 1 260px;
+      padding: 1rem 1.5rem;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(135deg, #f97316 0%, #ec4899 100%);
+      color: #ffffff;
+      font-size: 1.1rem;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(236, 72, 153, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-launch:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgba(236, 72, 153, 0.45);
+    }
+
+    .btn-launch:active {
+      transform: translateY(2px);
+    }
+
+    .btn-test {
+      flex: 1 1 200px;
+      padding: 1rem 1.25rem;
+      border-radius: 16px;
+      border: 2px solid rgba(56, 189, 248, 0.55);
+      background: rgba(56, 189, 248, 0.14);
+      color: #e0f2fe;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    .btn-test:hover {
+      background: rgba(56, 189, 248, 0.25);
+      transform: translateY(-2px);
+    }
+
+    .error-banner {
+      display: none;
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .error-banner.visible {
+      display: block;
+    }
+
+    /* ================= FULLSCREEN COUNTDOWN STAGE ================= */
+    .stage-view {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #070412;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .stage-view.active {
+      display: flex;
+    }
+
+    .bg-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    #bg-canvas,
+    #bg-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    #bg-canvas.visible,
+    #bg-video.visible {
+      display: block;
+    }
+
+    /* Cover-fit YouTube iframe without black bars */
+    .yt-cover-wrap {
+      position: absolute;
+      inset: 0;
+      display: none;
+      overflow: hidden;
+    }
+
+    .yt-cover-wrap.visible {
+      display: block;
+    }
+
+    .yt-cover-wrap iframe {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 100vw;
+      height: 56.25vw; /* 16:9 */
+      min-height: 100vh;
+      min-width: 177.78vh; /* 16:9 */
+      transform: translate(-50%, -50%);
+      border: 0;
+      pointer-events: none;
+    }
+
+    .scrim-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background: radial-gradient(circle at center, rgba(6, 4, 18, 0.25) 0%, rgba(6, 4, 18, 0.65) 100%);
+      pointer-events: none;
+    }
+
+    #confetti-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    /* Countdown Typography & Drop Shadows */
+    .countdown-content {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2rem;
+      width: 100%;
+      max-width: 1400px;
+      user-select: none;
+    }
+
+    .event-banner {
+      font-size: clamp(1.2rem, 3.2vw, 2.75rem);
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #fde68a;
+      text-shadow:
+        0 4px 12px rgba(0, 0, 0, 0.85),
+        0 10px 30px rgba(0, 0, 0, 0.7);
+      margin-bottom: clamp(0.75rem, 2.5vh, 2rem);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .countdown-units {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: clamp(1.5rem, 5vw, 4.5rem);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .unit-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .unit-value {
+      font-size: clamp(5.5rem, 21vw, 17rem);
+      font-weight: 900;
+      line-height: 0.95;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      text-shadow:
+        0 6px 0 rgba(15, 10, 35, 0.55),
+        0 16px 32px rgba(0, 0, 0, 0.85),
+        0 28px 70px rgba(0, 0, 0, 0.75),
+        0 0 50px rgba(255, 255, 255, 0.22);
+      filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.65));
+      will-change: transform, opacity;
+    }
+
+    .unit-label {
+      margin-top: clamp(0.4rem, 1.4vh, 1rem);
+      font-size: clamp(0.95rem, 2.4vw, 1.8rem);
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.9);
+      text-shadow: 0 4px 14px rgba(0, 0, 0, 0.9);
+    }
+
+    .unit-separator {
+      font-size: clamp(4.5rem, 16vw, 13rem);
+      font-weight: 900;
+      line-height: 0.9;
+      color: rgba(253, 224, 71, 0.9);
+      text-shadow:
+        0 12px 28px rgba(0, 0, 0, 0.85),
+        0 0 30px rgba(250, 204, 21, 0.45);
+      transform: translateY(-0.08em);
+    }
+
+    /* Single Seconds Mode (< 1 min) */
+    .stage-view.mode-seconds .unit-value {
+      font-size: clamp(8rem, 30vw, 22rem);
+    }
+
+    /* Final 10 Seconds Exciting Mode */
+    .stage-view.mode-final-ten .event-banner {
+      color: #ffffff;
+      text-shadow:
+        0 0 24px rgba(236, 72, 153, 0.9),
+        0 8px 24px rgba(0, 0, 0, 0.9);
+    }
+
+    .stage-view.mode-final-ten .unit-value {
+      font-size: clamp(10rem, 36vw, 26rem);
+      background: linear-gradient(180deg, #ffffff 10%, #fde047 55%, #fb7185 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: none;
+      filter:
+        drop-shadow(0 10px 0 rgba(15, 10, 35, 0.65))
+        drop-shadow(0 24px 42px rgba(0, 0, 0, 0.9))
+        drop-shadow(0 0 65px rgba(251, 191, 36, 0.65));
+    }
+
+    .final-pulse-ring {
+      position: absolute;
+      width: min(72vw, 72vh);
+      height: min(72vw, 72vh);
+      border-radius: 50%;
+      border: 6px solid rgba(251, 191, 36, 0.45);
+      box-shadow: 0 0 80px rgba(236, 72, 153, 0.35), inset 0 0 60px rgba(251, 191, 36, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .stage-view.mode-final-ten .final-pulse-ring.pulse-active {
+      animation: ringBurst 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Celebration State (At 0) */
+    .celebration-block {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.2rem;
+    }
+
+    .stage-view.mode-celebrate .countdown-units,
+    .stage-view.mode-celebrate .event-banner {
+      display: none;
+    }
+
+    .stage-view.mode-celebrate .celebration-block {
+      display: flex;
+    }
+
+    .celebration-title {
+      font-size: clamp(3.5rem, 11vw, 9.5rem);
+      font-weight: 900;
+      line-height: 1.02;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, #ffffff 0%, #fde047 38%, #f472b6 72%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter:
+        drop-shadow(0 8px 0 rgba(15, 10, 35, 0.65))
+        drop-shadow(0 22px 45px rgba(0, 0, 0, 0.9))
+        drop-shadow(0 0 55px rgba(250, 204, 21, 0.55));
+      animation: celebratePop 0.9s cubic-bezier(0.22, 1.4, 0.36, 1) forwards;
+    }
+
+    .celebration-sub {
+      font-size: clamp(1.2rem, 3vw, 2.2rem);
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      text-shadow: 0 6px 20px rgba(0, 0, 0, 0.9);
+      animation: flyInSoft 0.8s 0.2s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+    }
+
+    /* Fly-In Animations */
+    @keyframes digitFlyIn {
+      0% {
+        opacity: 0;
+        transform: translateY(-48px) scale(1.18);
+      }
+      65% {
+        opacity: 1;
+        transform: translateY(6px) scale(0.98);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes finalTenPunch {
+      0% {
+        opacity: 0;
+        transform: scale(1.55) translateY(-30px);
+      }
+      55% {
+        opacity: 1;
+        transform: scale(0.94) translateY(4px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    @keyframes ringBurst {
+      0% {
+        opacity: 0.85;
+        transform: scale(0.55);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(1.45);
+      }
+    }
+
+    @keyframes celebratePop {
+      0% {
+        opacity: 0;
+        transform: scale(0.4) translateY(60px);
+      }
+      70% {
+        opacity: 1;
+        transform: scale(1.07) translateY(-8px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    @keyframes flyInSoft {
+      0% {
+        opacity: 0;
+        transform: translateY(28px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .anim-fly-in {
+      animation: digitFlyIn 0.45s cubic-bezier(0.2, 1.15, 0.35, 1) both;
+    }
+
+    .anim-final-punch {
+      animation: finalTenPunch 0.55s cubic-bezier(0.18, 1.25, 0.32, 1) both;
+    }
+
+    /* Floating Stage Controls (auto-hide) */
+    .stage-controls {
+      position: fixed;
+      top: 1.25rem;
+      right: 1.25rem;
+      z-index: 20;
+      display: flex;
+      gap: 0.6rem;
+      opacity: 1;
+      transition: opacity 0.35s ease;
+    }
+
+    .stage-controls.idle {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .stage-btn {
+      padding: 0.6rem 1rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(15, 12, 34, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #ffffff;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .stage-btn:hover {
+      background: rgba(30, 25, 65, 0.9);
+    }
+
+    @media (max-width: 640px) {
+      .mode-tabs {
+        grid-template-columns: 1fr;
+      }
+      .config-card {
+        padding: 1.25rem;
+      }
+      .countdown-units {
+        gap: 1rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .anim-fly-in,
+      .anim-final-punch,
+      .celebration-title,
+      .celebration-sub,
+      .final-pulse-ring {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= CONFIG / SETUP PAGE ================= -->
+  <main id="config-view" class="config-view">
+    <nav class="top-nav" aria-label="Breadcrumb">
+      <a href="../index.html" class="back-link">
+        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" aria-hidden="true">
+          <path d="M19 12H5M12 19l-7-7 7-7"/>
+        </svg>
+        Back to Tools
+      </a>
+    </nav>
+
+    <header class="config-header">
+      <div class="badge">Noon Year's Eve</div>
+      <h1>Noon Countdown Setup</h1>
+      <p class="subtitle">Configure your big-screen hospital party countdown, pick an ad-free or video background, and launch fullscreen.</p>
+    </header>
+
+    <section class="config-card" aria-label="Countdown Configuration">
+      <div id="error-banner" class="error-banner" role="alert"></div>
+
+      <div>
+        <div class="section-title">1. Event &amp; Target Time</div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="target-time">Countdown Target Time</label>
+            <div class="time-row">
+              <input type="time" id="target-time" value="12:00">
+              <button type="button" id="reset-noon-btn" class="btn-small">12:00 PM Noon</button>
+            </div>
+            <div id="target-preview" class="target-preview">Target: Today at 12:00 PM</div>
+          </div>
+
+          <div class="field">
+            <label for="banner-text">Top Banner Text</label>
+            <input type="text" id="banner-text" value="COUNTDOWN TO NOON" maxlength="48">
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top: 1rem;">
+          <div class="field">
+            <label for="celebrate-title">Celebration Headline (at 0)</label>
+            <input type="text" id="celebrate-title" value="HAPPY NOON YEAR!" maxlength="40">
+          </div>
+          <div class="field">
+            <label for="celebrate-sub">Celebration Subtext</label>
+            <input type="text" id="celebrate-sub" value="Riley Children's Hospital" maxlength="60">
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">2. Background</div>
+        <div class="mode-tabs" role="tablist" aria-label="Background Type">
+          <button type="button" class="mode-tab active" data-mode="canvas" role="tab" aria-selected="true">Animated Party (Ad-Free)</button>
+          <button type="button" class="mode-tab" data-mode="youtube" role="tab" aria-selected="false">YouTube Video</button>
+          <button type="button" class="mode-tab" data-mode="local" role="tab" aria-selected="false">Local Video File (Ad-Free)</button>
+        </div>
+
+        <!-- Panel: Animated Canvas -->
+        <div id="panel-canvas" class="mode-panel">
+          <div class="field">
+            <label for="canvas-theme">Party Theme</label>
+            <select id="canvas-theme">
+              <option value="gold">Midnight Gold &amp; Violet (New Year's Classic)</option>
+              <option value="neon">Neon Glow Party</option>
+              <option value="winter">Winter Wonderland</option>
+              <option value="rainbow">Rainbow Celebration</option>
+            </select>
+          </div>
+          <p class="helper-note">100% ad-free, works offline, and keeps CPU usage low on hospital TVs &amp; projectors.</p>
+        </div>
+
+        <!-- Panel: YouTube -->
+        <div id="panel-youtube" class="mode-panel hidden">
+          <div class="field">
+            <label for="youtube-url">YouTube URL or Video ID</label>
+            <input type="text" id="youtube-url" placeholder="https://www.youtube.com/watch?v=... or 11-char ID">
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="youtube-mute" checked>
+            <span>Mute YouTube audio (recommended — browsers block unmuted autoplay)</span>
+          </label>
+          <p class="helper-note">
+            Uses privacy-enhanced embed (<code>youtube-nocookie.com</code>) with controls &amp; related videos hidden.
+            <strong>Note:</strong> YouTube itself controls ads on monetized videos and may still show pre-roll ads on some third-party uploads. Test your link first, or use <strong>Animated Party</strong> / <strong>Local Video</strong> for guaranteed zero ads.
+          </p>
+        </div>
+
+        <!-- Panel: Local Video -->
+        <div id="panel-local" class="mode-panel hidden">
+          <div class="file-input-wrap">
+            <label for="local-video-file">Choose a Video File (.mp4, .webm)</label>
+            <input type="file" id="local-video-file" accept="video/mp4,video/webm,video/ogg">
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="local-mute" checked>
+            <span>Mute video audio</span>
+          </label>
+          <p class="helper-note">Plays directly from your device in a seamless loop — zero ads and no internet required.</p>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">3. Numbers &amp; Contrast</div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="scrim-range">Background Dimming (<span id="scrim-val">40%</span>)</label>
+            <div class="range-row">
+              <input type="range" id="scrim-range" min="0" max="80" value="40">
+            </div>
+          </div>
+          <div class="field" style="justify-content: center;">
+            <label class="checkbox-row" style="margin-top: 0;">
+              <input type="checkbox" id="fly-in-toggle" checked>
+              <span>Enable number fly-in animation</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <button type="button" id="launch-btn" class="btn-launch">Launch Fullscreen Countdown</button>
+        <button type="button" id="test-15s-btn" class="btn-test">Test 15s Countdown</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= FULLSCREEN STAGE ================= -->
+  <div id="stage-view" class="stage-view" role="region" aria-label="Fullscreen Countdown">
+    <div class="bg-layer">
+      <canvas id="bg-canvas"></canvas>
+      <video id="bg-video" loop playsinline></video>
+      <div id="yt-wrap" class="yt-cover-wrap"></div>
+    </div>
+
+    <div id="scrim-layer" class="scrim-layer"></div>
+    <div id="final-pulse-ring" class="final-pulse-ring"></div>
+    <canvas id="confetti-canvas"></canvas>
+
+    <div class="stage-controls" id="stage-controls">
+      <button type="button" id="btn-replay-confetti" class="stage-btn">Pop Confetti</button>
+      <button type="button" id="btn-toggle-fs" class="stage-btn">Fullscreen</button>
+      <button type="button" id="btn-exit-stage" class="stage-btn">Back to Setup</button>
+    </div>
+
+    <div class="countdown-content">
+      <div id="stage-banner" class="event-banner">COUNTDOWN TO NOON</div>
+
+      <div id="countdown-units" class="countdown-units" aria-live="off">
+        <!-- Populated dynamically based on remaining time -->
+      </div>
+
+      <div class="celebration-block">
+        <div id="stage-celebrate-title" class="celebration-title">HAPPY NOON YEAR!</div>
+        <div id="stage-celebrate-sub" class="celebration-sub">Riley Children's Hospital</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ---------- DOM Refs ----------
+      const configView = document.getElementById('config-view');
+      const stageView = document.getElementById('stage-view');
+      const errorBanner = document.getElementById('error-banner');
+
+      const targetTimeInput = document.getElementById('target-time');
+      const resetNoonBtn = document.getElementById('reset-noon-btn');
+      const targetPreview = document.getElementById('target-preview');
+      const bannerInput = document.getElementById('banner-text');
+      const celebrateTitleInput = document.getElementById('celebrate-title');
+      const celebrateSubInput = document.getElementById('celebrate-sub');
+
+      const modeTabs = document.querySelectorAll('.mode-tab');
+      const panels = {
+        canvas: document.getElementById('panel-canvas'),
+        youtube: document.getElementById('panel-youtube'),
+        local: document.getElementById('panel-local')
+      };
+
+      const canvasThemeSelect = document.getElementById('canvas-theme');
+      const youtubeUrlInput = document.getElementById('youtube-url');
+      const youtubeMuteCheck = document.getElementById('youtube-mute');
+      const localVideoInput = document.getElementById('local-video-file');
+      const localMuteCheck = document.getElementById('local-mute');
+      const scrimRange = document.getElementById('scrim-range');
+      const scrimVal = document.getElementById('scrim-val');
+      const flyInToggle = document.getElementById('fly-in-toggle');
+
+      const launchBtn = document.getElementById('launch-btn');
+      const test15sBtn = document.getElementById('test-15s-btn');
+
+      const bgCanvas = document.getElementById('bg-canvas');
+      const bgVideo = document.getElementById('bg-video');
+      const ytWrap = document.getElementById('yt-wrap');
+      const scrimLayer = document.getElementById('scrim-layer');
+      const finalPulseRing = document.getElementById('final-pulse-ring');
+      const confettiCanvas = document.getElementById('confetti-canvas');
+
+      const stageBanner = document.getElementById('stage-banner');
+      const countdownUnits = document.getElementById('countdown-units');
+      const stageCelebrateTitle = document.getElementById('stage-celebrate-title');
+      const stageCelebrateSub = document.getElementById('stage-celebrate-sub');
+
+      const stageControls = document.getElementById('stage-controls');
+      const btnExitStage = document.getElementById('btn-exit-stage');
+      const btnToggleFs = document.getElementById('btn-toggle-fs');
+      const btnReplayConfetti = document.getElementById('btn-replay-confetti');
+
+      // ---------- State ----------
+      let selectedBgMode = 'canvas';
+      let localVideoObjectUrl = null;
+      let targetTimestamp = 0;
+      let countdownTimer = null;
+      let lastRenderedKey = '';
+      let lastMode = '';
+      let hasCelebrated = false;
+      let idleTimer = null;
+
+      // ---------- Helpers ----------
+      function showError(msg) {
+        errorBanner.textContent = msg;
+        errorBanner.classList.add('visible');
+      }
+
+      function clearError() {
+        errorBanner.textContent = '';
+        errorBanner.classList.remove('visible');
+      }
+
+      function computeTargetTimestamp(timeStr) {
+        const [hh, mm] = (timeStr || '12:00').split(':').map(Number);
+        const now = new Date();
+        const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+        let isTomorrow = false;
+        if (target.getTime() <= now.getTime()) {
+          target.setDate(target.getDate() + 1);
+          isTomorrow = true;
+        }
+        return { timestamp: target.getTime(), date: target, isTomorrow };
+      }
+
+      function updateTargetPreview() {
+        const { timestamp, date, isTomorrow } = computeTargetTimestamp(targetTimeInput.value);
+        const diffSec = Math.max(0, Math.floor((timestamp - Date.now()) / 1000));
+        const hrs = Math.floor(diffSec / 3600);
+        const mins = Math.floor((diffSec % 3600) / 60);
+        const formattedTime = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        const dayLabel = isTomorrow ? 'Tomorrow' : 'Today';
+        targetPreview.textContent = `Target: ${dayLabel} at ${formattedTime} (${hrs}h ${mins}m from now)`;
+      }
+
+      function extractYouTubeId(input) {
+        const trimmed = (input || '').trim();
+        if (!trimmed) return null;
+        if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+        try {
+          const url = new URL(trimmed);
+          if (url.hostname.includes('youtu.be')) {
+            const id = url.pathname.replace('/', '').split('/')[0];
+            return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+          }
+          if (url.searchParams.has('v')) {
+            const id = url.searchParams.get('v');
+            return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+          }
+          const match = url.pathname.match(/\/(embed|shorts|live)\/([a-zA-Z0-9_-]{11})/);
+          if (match) return match[2];
+        } catch {
+          return null;
+        }
+        return null;
+      }
+
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      // ---------- Config Interactions ----------
+      targetTimeInput.addEventListener('input', updateTargetPreview);
+      resetNoonBtn.addEventListener('click', () => {
+        targetTimeInput.value = '12:00';
+        updateTargetPreview();
+      });
+      setInterval(updateTargetPreview, 15000);
+      updateTargetPreview();
+
+      modeTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          clearError();
+          selectedBgMode = tab.dataset.mode;
+          modeTabs.forEach((t) => {
+            const active = t === tab;
+            t.classList.toggle('active', active);
+            t.setAttribute('aria-selected', String(active));
+          });
+          Object.entries(panels).forEach(([key, panel]) => {
+            panel.classList.toggle('hidden', key !== selectedBgMode);
+          });
+        });
+      });
+
+      scrimRange.addEventListener('input', () => {
+        scrimVal.textContent = `${scrimRange.value}%`;
+      });
+
+      localVideoInput.addEventListener('change', () => {
+        clearError();
+        if (localVideoObjectUrl) {
+          URL.revokeObjectURL(localVideoObjectUrl);
+          localVideoObjectUrl = null;
+        }
+        const file = localVideoInput.files && localVideoInput.files[0];
+        if (file) {
+          localVideoObjectUrl = URL.createObjectURL(file);
+        }
+      });
+
+      // ---------- Animated Party Background Canvas ----------
+      let bgAnimId = null;
+      let bgParticles = [];
+
+      const BG_THEMES = {
+        gold: {
+          bg: ['#160c2e', '#090514'],
+          colors: ['#fde047', '#f59e0b', '#c084fc', '#ffffff']
+        },
+        neon: {
+          bg: ['#090d24', '#18072b'],
+          colors: ['#22d3ee', '#ec4899', '#a3e635', '#facc15']
+        },
+        winter: {
+          bg: ['#08203e', '#071124'],
+          colors: ['#e0f2fe', '#7dd3fc', '#bae6fd', '#ffffff']
+        },
+        rainbow: {
+          bg: ['#1e1038', '#0d091e'],
+          colors: ['#f43f5e', '#f59e0b', '#10b981', '#38bdf8', '#a855f7']
+        }
+      };
+
+      function resizeBgCanvas() {
+        bgCanvas.width = window.innerWidth;
+        bgCanvas.height = window.innerHeight;
+      }
+
+      function startBgCanvas(themeName) {
+        const ctx = bgCanvas.getContext('2d');
+        const theme = BG_THEMES[themeName] || BG_THEMES.gold;
+        resizeBgCanvas();
+
+        bgParticles = Array.from({ length: 75 }, () => ({
+          x: Math.random() * bgCanvas.width,
+          y: Math.random() * bgCanvas.height,
+          r: 2 + Math.random() * 16,
+          vx: (Math.random() - 0.5) * 0.45,
+          vy: -0.25 - Math.random() * 0.65,
+          alpha: 0.15 + Math.random() * 0.55,
+          color: theme.colors[Math.floor(Math.random() * theme.colors.length)],
+          twinkle: Math.random() * Math.PI * 2
+        }));
+
+        function frame() {
+          const w = bgCanvas.width;
+          const h = bgCanvas.height;
+          const grad = ctx.createRadialGradient(w * 0.5, h * 0.25, 0, w * 0.5, h * 0.5, Math.max(w, h) * 0.85);
+          grad.addColorStop(0, theme.bg[0]);
+          grad.addColorStop(1, theme.bg[1]);
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, w, h);
+
+          for (const p of bgParticles) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.twinkle += 0.025;
+            if (p.y < -30) {
+              p.y = h + 30;
+              p.x = Math.random() * w;
+            }
+            if (p.x < -30) p.x = w + 30;
+            if (p.x > w + 30) p.x = -30;
+
+            const pulse = 0.65 + 0.35 * Math.sin(p.twinkle);
+            ctx.globalAlpha = p.alpha * pulse;
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          bgAnimId = requestAnimationFrame(frame);
+        }
+        frame();
+      }
+
+      function stopBgCanvas() {
+        if (bgAnimId) {
+          cancelAnimationFrame(bgAnimId);
+          bgAnimId = null;
+        }
+      }
+
+      // ---------- Confetti & Party Engine ----------
+      let confettiAnimId = null;
+      let confettiPieces = [];
+      let confettiLoopActive = false;
+
+      const CONFETTI_COLORS = ['#fde047', '#f43f5e', '#38bdf8', '#a855f7', '#34d399', '#fb923c', '#ffffff'];
+
+      function resizeConfetti() {
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+      }
+
+      function spawnConfettiBurst(originX, originY, count, speedScale = 1) {
+        for (let i = 0; i < count; i++) {
+          const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
+          const speed = (6 + Math.random() * 14) * speedScale;
+          confettiPieces.push({
+            x: originX,
+            y: originY,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 2,
+            w: 8 + Math.random() * 10,
+            h: 5 + Math.random() * 8,
+            color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.25,
+            gravity: 0.24 + Math.random() * 0.12,
+            drag: 0.985,
+            life: 1
+          });
+        }
+      }
+
+      function triggerPartyCelebration() {
+        resizeConfetti();
+        const w = confettiCanvas.width;
+        const h = confettiCanvas.height;
+        spawnConfettiBurst(w * 0.2, h * 0.85, 110, 1.25);
+        spawnConfettiBurst(w * 0.8, h * 0.85, 110, 1.25);
+        spawnConfettiBurst(w * 0.5, h * 0.55, 120, 1.1);
+        confettiLoopActive = true;
+        if (!confettiAnimId) runConfettiLoop();
+      }
+
+      function runConfettiLoop() {
+        const ctx = confettiCanvas.getContext('2d');
+        function step() {
+          const w = confettiCanvas.width;
+          const h = confettiCanvas.height;
+          ctx.clearRect(0, 0, w, h);
+
+          if (confettiLoopActive && Math.random() < 0.35) {
+            confettiPieces.push({
+              x: Math.random() * w,
+              y: -15,
+              vx: (Math.random() - 0.5) * 3,
+              vy: 2.5 + Math.random() * 4,
+              w: 8 + Math.random() * 9,
+              h: 5 + Math.random() * 7,
+              color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+              rot: Math.random() * Math.PI * 2,
+              vRot: (Math.random() - 0.5) * 0.18,
+              gravity: 0.04,
+              drag: 0.995,
+              life: 1
+            });
+          }
+
+          for (let i = confettiPieces.length - 1; i >= 0; i--) {
+            const p = confettiPieces[i];
+            p.vx *= p.drag;
+            p.vy = p.vy * p.drag + p.gravity;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vRot;
+
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+
+            if (p.y > h + 40) {
+              confettiPieces.splice(i, 1);
+            }
+          }
+
+          if (confettiPieces.length > 0 || confettiLoopActive) {
+            confettiAnimId = requestAnimationFrame(step);
+          } else {
+            confettiAnimId = null;
+          }
+        }
+        confettiAnimId = requestAnimationFrame(step);
+      }
+
+      function stopConfetti() {
+        confettiLoopActive = false;
+        confettiPieces = [];
+        if (confettiAnimId) {
+          cancelAnimationFrame(confettiAnimId);
+          confettiAnimId = null;
+        }
+        const ctx = confettiCanvas.getContext('2d');
+        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+
+      // ---------- Countdown Rendering ----------
+      function buildUnitBlock(valueStr, labelStr, animClass) {
+        const block = document.createElement('div');
+        block.className = 'unit-block';
+
+        const valEl = document.createElement('div');
+        valEl.className = 'unit-value' + (animClass ? ` ${animClass}` : '');
+        valEl.textContent = valueStr;
+
+        const lblEl = document.createElement('div');
+        lblEl.className = 'unit-label';
+        lblEl.textContent = labelStr;
+
+        block.appendChild(valEl);
+        block.appendChild(lblEl);
+        return block;
+      }
+
+      function updateCountdown() {
+        const remainingMs = targetTimestamp - Date.now();
+        const totalSeconds = Math.ceil(remainingMs / 1000);
+
+        if (totalSeconds <= 0) {
+          stageView.classList.remove('mode-seconds', 'mode-final-ten');
+          stageView.classList.add('mode-celebrate');
+          if (!hasCelebrated) {
+            hasCelebrated = true;
+            triggerPartyCelebration();
+          }
+          return;
+        }
+
+        stageView.classList.remove('mode-celebrate');
+        const useFlyIn = flyInToggle.checked;
+
+        if (totalSeconds >= 3600) {
+          // Hours and Minutes
+          const hours = Math.floor(totalSeconds / 3600);
+          const minutes = Math.floor((totalSeconds % 3600) / 60);
+          const key = `hm:${hours}:${minutes}`;
+
+          stageView.classList.remove('mode-seconds', 'mode-final-ten');
+
+          if (key !== lastRenderedKey) {
+            const anim = useFlyIn ? 'anim-fly-in' : '';
+            countdownUnits.innerHTML = '';
+            countdownUnits.appendChild(buildUnitBlock(String(hours), hours === 1 ? 'Hour' : 'Hours', lastMode !== 'hm' ? anim : ''));
+
+            const sep = document.createElement('div');
+            sep.className = 'unit-separator';
+            sep.textContent = ':';
+            countdownUnits.appendChild(sep);
+
+            countdownUnits.appendChild(buildUnitBlock(pad2(minutes), 'Minutes', anim));
+            lastRenderedKey = key;
+            lastMode = 'hm';
+          }
+        } else if (totalSeconds >= 60) {
+          // Minutes and Seconds
+          const minutes = Math.floor(totalSeconds / 60);
+          const seconds = totalSeconds % 60;
+          const key = `ms:${minutes}:${seconds}`;
+
+          stageView.classList.remove('mode-seconds', 'mode-final-ten');
+
+          if (key !== lastRenderedKey) {
+            const minChanged = !lastRenderedKey.startsWith(`ms:${minutes}:`);
+            const animMin = useFlyIn && (lastMode !== 'ms' || minChanged) ? 'anim-fly-in' : '';
+            const animSec = useFlyIn ? 'anim-fly-in' : '';
+
+            countdownUnits.innerHTML = '';
+            countdownUnits.appendChild(buildUnitBlock(pad2(minutes), 'Minutes', animMin));
+
+            const sep = document.createElement('div');
+            sep.className = 'unit-separator';
+            sep.textContent = ':';
+            countdownUnits.appendChild(sep);
+
+            countdownUnits.appendChild(buildUnitBlock(pad2(seconds), 'Seconds', animSec));
+            lastRenderedKey = key;
+            lastMode = 'ms';
+          }
+        } else if (totalSeconds > 10) {
+          // Just Seconds (11 - 59)
+          const key = `s:${totalSeconds}`;
+          stageView.classList.add('mode-seconds');
+          stageView.classList.remove('mode-final-ten');
+
+          if (key !== lastRenderedKey) {
+            const anim = useFlyIn ? 'anim-fly-in' : '';
+            countdownUnits.innerHTML = '';
+            countdownUnits.appendChild(buildUnitBlock(String(totalSeconds), 'Seconds', anim));
+            lastRenderedKey = key;
+            lastMode = 's';
+          }
+        } else {
+          // Final 10 Seconds (10 - 1) — Extra Exciting!
+          const key = `f:${totalSeconds}`;
+          stageView.classList.add('mode-seconds', 'mode-final-ten');
+
+          if (key !== lastRenderedKey) {
+            const anim = useFlyIn ? 'anim-final-punch' : '';
+            countdownUnits.innerHTML = '';
+            countdownUnits.appendChild(buildUnitBlock(String(totalSeconds), '', anim));
+
+            // Pulse ring burst
+            finalPulseRing.classList.remove('pulse-active');
+            void finalPulseRing.offsetWidth;
+            finalPulseRing.classList.add('pulse-active');
+
+            // Mini spark burst for excitement
+            resizeConfetti();
+            spawnConfettiBurst(confettiCanvas.width * 0.5, confettiCanvas.height * 0.55, 16, 0.65);
+            if (!confettiAnimId) runConfettiLoop();
+
+            lastRenderedKey = key;
+            lastMode = 'f';
+          }
+        }
+      }
+
+      // ---------- Stage Launch / Exit ----------
+      function resetBackgrounds() {
+        stopBgCanvas();
+        bgCanvas.classList.remove('visible');
+
+        bgVideo.pause();
+        bgVideo.removeAttribute('src');
+        bgVideo.load();
+        bgVideo.classList.remove('visible');
+
+        ytWrap.innerHTML = '';
+        ytWrap.classList.remove('visible');
+      }
+
+      function setupBackground() {
+        resetBackgrounds();
+
+        const scrimAlpha = Number(scrimRange.value) / 100;
+        scrimLayer.style.background = `radial-gradient(circle at center, rgba(6, 4, 18, ${(scrimAlpha * 0.55).toFixed(2)}) 0%, rgba(6, 4, 18, ${Math.min(0.92, scrimAlpha + 0.2).toFixed(2)}) 100%)`;
+
+        if (selectedBgMode === 'canvas') {
+          bgCanvas.classList.add('visible');
+          startBgCanvas(canvasThemeSelect.value);
+          return true;
+        }
+
+        if (selectedBgMode === 'youtube') {
+          const ytId = extractYouTubeId(youtubeUrlInput.value);
+          if (!ytId) {
+            showError('Please enter a valid YouTube URL or 11-character Video ID.');
+            return false;
+          }
+          const muteParam = youtubeMuteCheck.checked ? '1' : '0';
+          const src = `https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&mute=${muteParam}&controls=0&loop=1&playlist=${ytId}&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1`;
+          const iframe = document.createElement('iframe');
+          iframe.src = src;
+          iframe.title = 'Countdown Background Video';
+          iframe.allow = 'autoplay; encrypted-media; picture-in-picture';
+          iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+          ytWrap.appendChild(iframe);
+          ytWrap.classList.add('visible');
+          return true;
+        }
+
+        if (selectedBgMode === 'local') {
+          if (!localVideoObjectUrl) {
+            showError('Please choose a local video file (.mp4 or .webm) first.');
+            return false;
+          }
+          bgVideo.src = localVideoObjectUrl;
+          bgVideo.muted = localMuteCheck.checked;
+          bgVideo.classList.add('visible');
+          bgVideo.play().catch(() => {});
+          return true;
+        }
+
+        return true;
+      }
+
+      async function enterFullscreen() {
+        try {
+          if (document.documentElement.requestFullscreen) {
+            await document.documentElement.requestFullscreen();
+          } else if (document.documentElement.webkitRequestFullscreen) {
+            document.documentElement.webkitRequestFullscreen();
+          }
+        } catch {
+          // Graceful fallback if browser blocks fullscreen
+        }
+      }
+
+      function exitFullscreen() {
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen();
+          } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
+          }
+        } catch {
+          // Ignore
+        }
+      }
+
+      function bumpStageControls() {
+        stageControls.classList.remove('idle');
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+          stageControls.classList.add('idle');
+        }, 3000);
+      }
+
+      function startStage(customTargetMs) {
+        clearError();
+        if (!setupBackground()) return;
+
+        targetTimestamp = customTargetMs;
+        lastRenderedKey = '';
+        lastMode = '';
+        hasCelebrated = false;
+        stopConfetti();
+
+        stageBanner.textContent = bannerInput.value.trim() || 'COUNTDOWN TO NOON';
+        stageCelebrateTitle.textContent = celebrateTitleInput.value.trim() || 'HAPPY NOON YEAR!';
+        stageCelebrateSub.textContent = celebrateSubInput.value.trim() || '';
+
+        configView.classList.add('hidden');
+        stageView.classList.add('active');
+        bumpStageControls();
+        enterFullscreen();
+
+        updateCountdown();
+        clearInterval(countdownTimer);
+        countdownTimer = setInterval(updateCountdown, 100);
+      }
+
+      function stopStage() {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+        stopConfetti();
+        resetBackgrounds();
+        stageView.classList.remove('active', 'mode-seconds', 'mode-final-ten', 'mode-celebrate');
+        configView.classList.remove('hidden');
+        exitFullscreen();
+      }
+
+      launchBtn.addEventListener('click', () => {
+        const { timestamp } = computeTargetTimestamp(targetTimeInput.value);
+        startStage(timestamp);
+      });
+
+      test15sBtn.addEventListener('click', () => {
+        startStage(Date.now() + 15000);
+      });
+
+      btnExitStage.addEventListener('click', stopStage);
+
+      btnToggleFs.addEventListener('click', () => {
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+          exitFullscreen();
+        } else {
+          enterFullscreen();
+        }
+      });
+
+      btnReplayConfetti.addEventListener('click', () => {
+        triggerPartyCelebration();
+      });
+
+      stageView.addEventListener('mousemove', bumpStageControls);
+      stageView.addEventListener('touchstart', bumpStageControls, { passive: true });
+      window.addEventListener('resize', () => {
+        if (stageView.classList.contains('active')) {
+          resizeConfetti();
+          if (bgCanvas.classList.contains('visible')) resizeBgCanvas();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && stageView.classList.contains('active') && !document.fullscreenElement) {
+          stopStage();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
