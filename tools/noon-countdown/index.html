@@ -236,6 +236,7 @@
 
     input[type="text"],
     input[type="time"],
+    input[type="number"],
     select {
       width: 100%;
       padding: 0.72rem 0.9rem;
@@ -1007,13 +1008,19 @@
         </div>
 
         <div class="mode-panel" style="margin-top: 1rem;">
-          <div class="field">
-            <label for="waiting-mode">Optional Waiting Video (plays until 1 minute left, with small corner timer)</label>
-            <select id="waiting-mode">
-              <option value="none">None — Use main background above the whole time</option>
-              <option value="youtube">YouTube Video (switches to main background at 1:00)</option>
-              <option value="local">Local Video File (switches to main background at 1:00)</option>
-            </select>
+          <div class="grid-2">
+            <div class="field">
+              <label for="waiting-mode">Optional Waiting Video (corner timer until switch)</label>
+              <select id="waiting-mode">
+                <option value="none">None — Use main background above the whole time</option>
+                <option value="youtube">YouTube Video (switches to countdown background)</option>
+                <option value="local">Local Video File (switches to countdown background)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="waiting-switch-seconds">Switch to Countdown at (seconds remaining)</label>
+              <input type="number" id="waiting-switch-seconds" min="10" max="3600" step="5" value="60">
+            </div>
           </div>
 
           <div id="waiting-youtube-panel" class="hidden" style="margin-top: 0.75rem;">
@@ -1106,7 +1113,7 @@
       <div class="action-bar">
         <button type="button" id="launch-btn" class="btn-launch">Launch Fullscreen Countdown</button>
         <button type="button" id="test-15s-btn" class="btn-test">Test 15s Countdown</button>
-        <button type="button" id="test-70s-btn" class="btn-test">Test 70s (Waiting &rarr; 1:00)</button>
+        <button type="button" id="test-70s-btn" class="btn-test">Test Waiting &rarr; Countdown</button>
       </div>
     </section>
   </main>
@@ -1208,6 +1215,7 @@
       const test70sBtn = document.getElementById('test-70s-btn');
 
       const waitingModeSelect = document.getElementById('waiting-mode');
+      const waitingSwitchInput = document.getElementById('waiting-switch-seconds');
       const waitingYoutubePanel = document.getElementById('waiting-youtube-panel');
       const waitingLocalPanel = document.getElementById('waiting-local-panel');
       const waitingYoutubeUrlInput = document.getElementById('waiting-youtube-url');
@@ -1914,16 +1922,22 @@
         return block;
       }
 
+      function getWaitingSwitchSeconds() {
+        return Math.max(10, Number(waitingSwitchInput.value) || 60);
+      }
+
       function updateCountdown() {
         const offsetMs = Number(clockOffsetRange.value) || 0;
         const remainingMs = (targetTimestamp + offsetMs) - Date.now();
         const totalSeconds = Math.ceil(remainingMs / 1000);
+        const switchAtSec = getWaitingSwitchSeconds();
 
-        if (isWaitingActive && totalSeconds < 60) {
+        if (isWaitingActive && totalSeconds < switchAtSec) {
           isWaitingActive = false;
           stageView.classList.remove('mode-waiting');
           stopWaitingBackground();
           activateCountdownBackground();
+          startCountdownMusic();
           lastRenderedKey = '';
           lastMode = '';
         }
@@ -2186,7 +2200,7 @@
         }, 3000);
       }
 
-      function setupAudio() {
+      function setupAudio(deferCountdownMusic = false) {
         ensureAudioContext();
         const vol = Number(musicVolumeRange.value) / 100;
         isStageMuted = false;
@@ -2202,7 +2216,11 @@
           audioBefore.volume = vol;
           audioBefore.muted = false;
           audioBefore.currentTime = 0;
-          audioBefore.play().catch(() => {});
+          if (deferCountdownMusic) {
+            audioBefore.load();
+          } else {
+            audioBefore.play().catch(() => {});
+          }
         }
         if (musicAfterObjectUrl) {
           audioAfter.src = musicAfterObjectUrl;
@@ -2210,6 +2228,13 @@
           audioAfter.loop = musicAfterLoopCheck.checked;
           audioAfter.muted = false;
           audioAfter.load();
+        }
+      }
+
+      function startCountdownMusic() {
+        if (musicBeforeObjectUrl) {
+          audioBefore.currentTime = 0;
+          audioBefore.play().catch(() => {});
         }
       }
 
@@ -2227,7 +2252,6 @@
         clearError();
         if (!validateBackgroundConfigs()) return;
         resetBackgrounds();
-        setupAudio();
 
         targetTimestamp = customTargetMs;
         lastRenderedKey = '';
@@ -2238,8 +2262,11 @@
         const offsetMs = Number(clockOffsetRange.value) || 0;
         const initialSeconds = Math.ceil(((targetTimestamp + offsetMs) - Date.now()) / 1000);
         const hasWaiting = waitingModeSelect.value !== 'none';
+        const startInWaiting = hasWaiting && initialSeconds >= getWaitingSwitchSeconds();
 
-        if (hasWaiting && initialSeconds >= 60) {
+        setupAudio(startInWaiting);
+
+        if (startInWaiting) {
           isWaitingActive = true;
           stageView.classList.add('mode-waiting');
           activateWaitingBackground();
@@ -2306,7 +2333,7 @@
       });
 
       test70sBtn.addEventListener('click', () => {
-        startStage(Date.now() + 70000);
+        startStage(Date.now() + (getWaitingSwitchSeconds() + 10) * 1000);
       });
 
       btnExitStage.addEventListener('click', stopStage);
