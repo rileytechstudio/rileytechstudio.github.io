@@ -410,7 +410,8 @@
     }
 
     #bg-canvas,
-    #bg-video {
+    #bg-video,
+    #bg-celebrate-video {
       width: 100%;
       height: 100%;
       object-fit: cover;
@@ -418,7 +419,8 @@
     }
 
     #bg-canvas.visible,
-    #bg-video.visible {
+    #bg-video.visible,
+    #bg-celebrate-video.visible {
       display: block;
     }
 
@@ -851,15 +853,25 @@
 
         <!-- Panel: Local Video -->
         <div id="panel-local" class="mode-panel hidden">
-          <div class="file-input-wrap">
-            <label for="local-video-file">Choose a Video File (.mp4, .webm)</label>
-            <input type="file" id="local-video-file" accept="video/mp4,video/webm,video/ogg">
+          <div class="grid-2">
+            <div class="file-input-wrap">
+              <label for="local-video-file">Countdown Video (loops while waiting — .mp4, .webm)</label>
+              <input type="file" id="local-video-file" accept="video/mp4,video/webm,video/ogg">
+            </div>
+            <div class="file-input-wrap">
+              <label for="local-celebrate-video-file">Celebration Video (optional — plays at 0)</label>
+              <input type="file" id="local-celebrate-video-file" accept="video/mp4,video/webm,video/ogg">
+            </div>
           </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="local-celebrate-loop" checked>
+            <span>Loop celebration video</span>
+          </label>
           <label class="checkbox-row">
             <input type="checkbox" id="local-mute" checked>
             <span>Mute video audio</span>
           </label>
-          <p class="helper-note">Plays directly from your device in a seamless loop — zero ads and no internet required.</p>
+          <p class="helper-note">Plays directly from your device — zero ads and no internet required. If a celebration video is chosen, it automatically switches to it when the countdown hits 0.</p>
         </div>
       </div>
 
@@ -893,6 +905,7 @@
     <div class="bg-layer">
       <canvas id="bg-canvas"></canvas>
       <video id="bg-video" loop playsinline></video>
+      <video id="bg-celebrate-video" playsinline></video>
       <div id="yt-wrap" class="yt-cover-wrap"></div>
     </div>
 
@@ -945,6 +958,8 @@
       const youtubeUrlInput = document.getElementById('youtube-url');
       const youtubeMuteCheck = document.getElementById('youtube-mute');
       const localVideoInput = document.getElementById('local-video-file');
+      const localCelebrateVideoInput = document.getElementById('local-celebrate-video-file');
+      const localCelebrateLoopCheck = document.getElementById('local-celebrate-loop');
       const localMuteCheck = document.getElementById('local-mute');
       const scrimRange = document.getElementById('scrim-range');
       const scrimVal = document.getElementById('scrim-val');
@@ -955,6 +970,7 @@
 
       const bgCanvas = document.getElementById('bg-canvas');
       const bgVideo = document.getElementById('bg-video');
+      const bgCelebrateVideo = document.getElementById('bg-celebrate-video');
       const ytWrap = document.getElementById('yt-wrap');
       const scrimLayer = document.getElementById('scrim-layer');
       const finalPulseRing = document.getElementById('final-pulse-ring');
@@ -973,6 +989,7 @@
       // ---------- State ----------
       let selectedBgMode = 'canvas';
       let localVideoObjectUrl = null;
+      let localCelebrateVideoObjectUrl = null;
       let targetTimestamp = 0;
       let countdownTimer = null;
       let lastRenderedKey = '';
@@ -1076,6 +1093,18 @@
         const file = localVideoInput.files && localVideoInput.files[0];
         if (file) {
           localVideoObjectUrl = URL.createObjectURL(file);
+        }
+      });
+
+      localCelebrateVideoInput.addEventListener('change', () => {
+        clearError();
+        if (localCelebrateVideoObjectUrl) {
+          URL.revokeObjectURL(localCelebrateVideoObjectUrl);
+          localCelebrateVideoObjectUrl = null;
+        }
+        const file = localCelebrateVideoInput.files && localCelebrateVideoInput.files[0];
+        if (file) {
+          localCelebrateVideoObjectUrl = URL.createObjectURL(file);
         }
       });
 
@@ -1298,6 +1327,13 @@
           stageView.classList.add('mode-celebrate');
           if (!hasCelebrated) {
             hasCelebrated = true;
+            if (selectedBgMode === 'local' && localCelebrateVideoObjectUrl) {
+              bgVideo.pause();
+              bgVideo.classList.remove('visible');
+              bgCelebrateVideo.currentTime = 0;
+              bgCelebrateVideo.classList.add('visible');
+              bgCelebrateVideo.play().catch(() => {});
+            }
             triggerPartyCelebration();
           }
           return;
@@ -1402,6 +1438,11 @@
         bgVideo.load();
         bgVideo.classList.remove('visible');
 
+        bgCelebrateVideo.pause();
+        bgCelebrateVideo.removeAttribute('src');
+        bgCelebrateVideo.load();
+        bgCelebrateVideo.classList.remove('visible');
+
         ytWrap.innerHTML = '';
         ytWrap.classList.remove('visible');
       }
@@ -1445,6 +1486,13 @@
           bgVideo.muted = localMuteCheck.checked;
           bgVideo.classList.add('visible');
           bgVideo.play().catch(() => {});
+
+          if (localCelebrateVideoObjectUrl) {
+            bgCelebrateVideo.src = localCelebrateVideoObjectUrl;
+            bgCelebrateVideo.muted = localMuteCheck.checked;
+            bgCelebrateVideo.loop = localCelebrateLoopCheck.checked;
+            bgCelebrateVideo.load();
+          }
           return true;
         }
 
